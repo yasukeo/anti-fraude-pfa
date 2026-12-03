@@ -1,0 +1,36 @@
+@startuml sequence_assistant
+title Séquence — interrogation de l'assistant conversationnel (scénario 6)
+actor Analyste
+participant "Interface" as UI
+participant "API\n/assistant" as API
+participant "AssistantService" as AS
+participant "API Claude\n(Messages + outils)" as CL
+participant "Outils\n(lecture seule)" as T
+participant "Requêtes\npartagées" as Q
+database "Base" as DB
+
+Analyste -> UI : « Pourquoi TX… a-t-elle été signalée ? »
+UI -> API : POST message (+ contexte de l'écran)
+API -> API : permission « assistant:use »\nconversation de l'utilisateur uniquement
+API -> DB : historique de la conversation
+API -> AS : reply(historique, question, contexte)
+AS -> CL : messages + 11 outils + prompt système
+loop tant que stop_reason = tool_use (8 tours maximum)
+  CL --> AS : tool_use(get_transaction, {tx_ref})
+  AS -> T : execute(utilisateur, outil, paramètres)
+  T -> T : permission du rôle + validation (Pydantic)
+  T -> Q : transaction_detail()
+  Q -> DB : SELECT …
+  Q --> T : données (sans coordonnées personnelles)
+  T --> AS : résultat + références
+  AS -> CL : tool_result
+end
+CL --> AS : réponse finale (faits / interprétations, références)
+alt erreur de l'API (clé, quota, réseau)
+  AS -> T : mode hors ligne (mêmes outils)
+end
+AS --> API : texte, trace des outils, références
+API -> DB : ChatMessage (blocs API complets) + audit
+API --> UI : réponse
+UI --> Analyste : réponse + « Sources consultées »
+@enduml

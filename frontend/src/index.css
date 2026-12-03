@@ -1,0 +1,109 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+@import "tailwindcss";
+
+/*
+  Direction : impression de sécurité (billets, chèques).
+  ink       encre taille-douce — texte, barre latérale
+  paper     papier de sécurité à teinte verte — fond
+  sheet     feuille — surfaces
+  guilloche vert « billet » — actions, liens
+  stamp     rouge tampon — risque élevé
+  ochre     ocre — risque modéré
+*/
+@theme {
+  --color-ink: #0f1b2d;
+  --color-ink-2: #1b2a41;
+  --color-ink-3: #2a3b55;
+  --color-paper: #eef2ef;
+  --color-sheet: #fbfcfb;
+  --color-rule: #d3dbd6;
+  --color-rule-2: #e4eae6;
+  --color-muted: #5b6b7f;
+  --color-guilloche: #2f6e62;
+  --color-guilloche-2: #3c8676;
+  --color-guilloche-3: #7fc4b0;
+  --color-mint: #dfece6;
+  --color-stamp: #c8102e;
+  --color-stamp-soft: #f9e3e6;
+  --color-ochre: #b8720b;
+  --color-ochre-soft: #f6ead3;
+  --color-low: #4e8a73;
+  --color-low-soft: #e1eee8;
+
+  --font-sans: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+}
+
+/* L'axe de largeur d'Archivo encode la hiérarchie typographique. */
+@utility font-display {
+  font-stretch: 125%;
+  font-weight: 720;
+  letter-spacing: -0.012em;
+}
+@utility font-cond {
+  font-stretch: 82%;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+@utility eyebrow {
+  font-stretch: 112%;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    min-height: 100vh;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-guilloche);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  ::selection {
+    background: var(--color-guilloche-3);
+    color: var(--color-ink);
+  }
+}
+
+/* Tracé du sceau de risque : dessin progressif des rosaces. */
+.seal-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: seal-draw 1.1s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+}
+@keyframes seal-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Barres de défilement discrètes dans les zones denses. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-rule) transparent;
+}

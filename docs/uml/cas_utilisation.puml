@@ -1,0 +1,54 @@
+@startuml cas_utilisation
+title FraudGraph — Diagramme de cas d'utilisation
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Administrateur" as Admin
+actor "Analyste" as Analyst
+actor "Client bancaire\n(destinataire externe)" as Client
+actor "Service Claude\n(API externe)" as Claude
+
+rectangle "Plateforme FraudGraph" {
+  usecase "S'authentifier" as UC0
+  usecase "Gérer les utilisateurs et les rôles" as UC1
+  usecase "Configurer les paramètres\n(seuils, pondérations, notifications)" as UC2
+  usecase "Importer des transactions (CSV)" as UC3
+  usecase "Contrôler la qualité des données" as UC3b
+  usecase "Lancer une analyse complète" as UC4
+  usecase "Entraîner / activer un modèle" as UC5
+  usecase "Consulter le journal d'audit" as UC6
+  usecase "Consulter le tableau de bord" as UC7
+  usecase "Rechercher et consulter les transactions" as UC8
+  usecase "Soumettre une opération à la détection" as UC9
+  usecase "Explorer le graphe des comptes" as UC10
+  usecase "Analyser l'activité temporelle" as UC11
+  usecase "Traiter une alerte\n(statut, observation)" as UC12
+  usecase "Interroger l'assistant" as UC13
+  usecase "Notifier le client" as UC14
+}
+
+Admin --> UC0
+Analyst --> UC0
+Admin --> UC1
+Admin --> UC2
+Admin --> UC3
+UC3 ..> UC3b : <<include>>
+Admin --> UC4
+Admin --> UC5
+Admin --> UC6
+Admin --> UC7
+Admin --> UC8
+Admin --> UC10
+Analyst --> UC7
+Analyst --> UC8
+Analyst --> UC9
+Analyst --> UC10
+Analyst --> UC11
+Analyst --> UC12
+Analyst --> UC13
+UC13 --> Claude
+UC4 ..> UC14 : <<include>>
+UC12 ..> UC14 : <<extend>>
+UC14 --> Client
+@enduml
