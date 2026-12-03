@@ -62,6 +62,20 @@ cd backend
 .venv\Scripts\python -m scripts.convert_ibm_aml --trans ..\data\PFA\HI-Small_Trans.csv --patterns ..\data\PFA\HI-Small_Patterns.txt
 ```
 
+### Deux bases de démonstration
+
+| Base | Données | Modèle à activer | Intérêt pour la démo |
+|---|---|---|---|
+| `storage/fraud.db` (par défaut) | PaySim, période de test (pas 408–743, 383 447 opérations, jamais vues à l'entraînement) | `paysim-v1` | jeu officiel du cahier des charges : précision 99,4 %, rappel 86,9 % au niveau « élevé » |
+| `storage/fraud_synthetic.db` | jeu synthétique (93 438 opérations) | `synthetic-v1` | cycles, chaînes, concentrations visibles dans le graphe (absents de PaySim) |
+
+Pour basculer sur la base synthétique : ajouter `DATABASE_URL=sqlite:///storage/fraud_synthetic.db` dans
+`backend/.env`, redémarrer l'API, puis activer le modèle `synthetic-v1` (Administration → Modèles IA).
+Le modèle actif est commun aux deux bases : il doit correspondre aux données affichées.
+
+Recréer la base PaySim : extraire les pas ≥ 408 du fichier PaySim dans `data/paysim_test_408_743.csv`, activer
+`paysim-v1`, puis `python -m scripts.setup_demo --reset --csv ..\data\paysim_test_408_743.csv`.
+
 ### Notebooks d'analyse
 
 Le dossier [`notebooks/`](notebooks/) contient la démarche complète, exécutée avec ses sorties : exploration et
