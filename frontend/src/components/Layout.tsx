@@ -18,15 +18,17 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { motion } from "motion/react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
-import { fmtDate } from "../format";
+import { fmtDate, fmtInt } from "../format";
 
 interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
   perm: string;
+  badge?: "alerts";
 }
 
 const GROUPS: { title: string; items: NavItem[] }[] = [
@@ -34,7 +36,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Investigation",
     items: [
       { to: "/", label: "Tableau de bord", icon: LayoutDashboard, perm: "dashboard:read" },
-      { to: "/alertes", label: "Alertes", icon: Bell, perm: "alerts:read" },
+      { to: "/alertes", label: "Alertes", icon: Bell, perm: "alerts:read", badge: "alerts" },
       { to: "/transactions", label: "Transactions", icon: ArrowLeftRight, perm: "transactions:read" },
       { to: "/graphe", label: "Graphe des comptes", icon: Network, perm: "graph:read" },
       { to: "/temporel", label: "Analyse temporelle", icon: Activity, perm: "temporal:read" },
@@ -57,83 +59,103 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
-export function SealMark({ className }: { className?: string }) {
+/** Logo : trois comptes reliés (le graphe des flux). */
+export function LogoMark({ className, tone = "light" }: { className?: string; tone?: "light" | "dark" }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
-      <g fill="none" stroke="currentColor" strokeWidth="1.4">
-        <path d="M32 8c6 9 15 9 22 16-9 4-9 13-16 20-4-9-13-9-20-16 9-4 9-13 14-20z" />
-        <path d="M32 56c-6-9-15-9-22-16 9-4 9-13 16-20 4 9 13 9 20 16-9 4-9 13-14 20z" strokeOpacity="0.55" />
-        <circle cx="32" cy="32" r="8" />
-      </g>
-    </svg>
+    <span className={clsx("grid place-items-center rounded-[12px]", tone === "light" ? "bg-guilloche text-white" : "bg-white text-guilloche", className)}>
+      <svg viewBox="0 0 24 24" className="h-[56%] w-[56%]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="6" cy="6" r="2.5" />
+        <circle cx="18" cy="8" r="2.5" />
+        <circle cx="11" cy="18" r="2.5" />
+        <path d="M8.2 7.2 15.6 8M7 8.4l2.9 7.4M16.6 10.2l-4.2 5.8" />
+      </svg>
+    </span>
   );
 }
+/** Compatibilité avec les anciens imports. */
+export const SealMark = LogoMark;
 
 export default function Layout() {
   const { user, logout, can, overview } = useAuth();
+  const location = useLocation();
   if (!user) return null;
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => can(i.perm)) })).filter((g) => g.items.length);
+  const initials = user.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("");
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[232px_1fr]">
-      <aside className="bg-ink text-white">
-        <div className="flex flex-col md:sticky md:top-0 md:h-screen">
-        <div className="flex items-center gap-2.5 px-5 pb-4 pt-5">
-          <SealMark className="h-8 w-8 text-guilloche-3" />
-          <div>
-            <p className="font-display text-[1.05rem] leading-none">FraudGraph</p>
-            <p className="mt-1 text-[11px] text-white/55">Investigation des fraudes</p>
-          </div>
-        </div>
-        <nav className="scroll-thin flex gap-1 overflow-x-auto px-3 pb-3 md:block md:flex-1 md:overflow-y-auto" aria-label="Navigation principale">
-          {groups.map((g) => (
-            <div key={g.title} className="md:mb-4">
-              <p className="eyebrow hidden px-2 pb-1.5 pt-2 text-white/40 md:block">{g.title}</p>
-              <div className="flex gap-1 md:block">
-                {g.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === "/"}
-                    className={({ isActive }) =>
-                      clsx(
-                        "flex items-center gap-2.5 whitespace-nowrap rounded-[5px] px-2.5 py-[7px] text-[13.5px] transition-colors",
-                        isActive ? "bg-white/[0.09] text-white shadow-[inset_2px_0_0_var(--color-guilloche-3)]" : "text-white/70 hover:bg-white/[0.05] hover:text-white",
-                      )
-                    }
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
-                    {item.label}
-                  </NavLink>
-                ))}
-              </div>
+    <div className="flex min-h-screen flex-wrap gap-6 p-5">
+      <aside className="flex min-w-[220px] max-w-[260px] flex-[1_1_232px] flex-col">
+        <div className="flex flex-col gap-5 rounded-[28px] border border-rule bg-sheet px-3.5 py-5 md:sticky md:top-5 md:max-h-[calc(100vh-40px)]">
+          <div className="flex items-center gap-2.5 px-2.5">
+            <LogoMark className="h-9 w-9" />
+            <div>
+              <p className="font-display text-[17px] font-bold leading-tight">FraudGraph</p>
+              <p className="text-xs text-muted">Investigation des fraudes</p>
             </div>
-          ))}
-        </nav>
-        <div className="hidden border-t border-white/10 px-5 py-4 md:block">
-          <p className="truncate text-sm font-medium">{user.full_name}</p>
-          <p className="text-xs text-white/50">{user.role === "admin" ? "Administrateur" : "Analyste"} · {user.username}</p>
-          <button onClick={logout} className="mt-3 inline-flex items-center gap-1.5 text-xs text-white/60 hover:text-white">
-            <LogOut className="h-3.5 w-3.5" /> Se déconnecter
-          </button>
-        </div>
+          </div>
+          <nav className="scroll-thin flex flex-col gap-4 overflow-y-auto" aria-label="Navigation principale">
+            {groups.map((g) => (
+              <div key={g.title}>
+                {groups.length > 1 && <p className="px-3 pb-1.5 text-xs font-medium text-muted">{g.title}</p>}
+                <div className="flex flex-col gap-0.5">
+                  {g.items.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.to === "/"}
+                      className={({ isActive }) =>
+                        clsx(
+                          "relative flex items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-sm transition-colors",
+                          isActive ? "font-semibold text-accent-dark" : "text-ink-3 hover:bg-[#f1f2f6] hover:text-ink",
+                        )
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {isActive && (
+                            <motion.span layoutId="nav-active" className="absolute inset-0 rounded-[14px] bg-mint" transition={{ type: "spring", stiffness: 380, damping: 32 }} />
+                          )}
+                          <item.icon className="relative h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+                          <span className="relative flex-1">{item.label}</span>
+                          {item.badge === "alerts" && overview && overview.alerts > 0 && (
+                            <span className="relative rounded-full bg-stamp-soft px-2 py-0.5 text-[11px] font-semibold text-stamp">{fmtInt(overview.alerts)}</span>
+                          )}
+                        </>
+                      )}
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </nav>
+          <div className="mt-auto flex items-center gap-2.5 rounded-[20px] bg-paper p-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e0e3ff] text-[13px] font-semibold text-accent-dark">{initials}</span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold">{user.full_name}</p>
+              <p className="text-xs text-muted">{user.role === "admin" ? "Administrateur" : "Analyste"}</p>
+            </div>
+            <button onClick={logout} title="Se déconnecter" aria-label="Se déconnecter" className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-white hover:text-ink">
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-sheet/70 px-6 py-2 text-xs text-muted">
-          <span className="font-mono">
-            Données jusqu'au {fmtDate(overview?.last_datetime)}
-            {overview?.model && <> · modèle {overview.model.selected_model} ({overview.model.version})</>}
-          </span>
-          <button onClick={logout} className="inline-flex items-center gap-1 text-muted hover:text-ink md:hidden">
-            <LogOut className="h-3.5 w-3.5" /> Se déconnecter
-          </button>
+      <div className="min-w-0 flex-[999_1_560px]">
+        <div className="mb-2 flex flex-wrap items-center gap-2.5 px-1 pt-1.5 text-[13px] text-muted">
+          <span className="fg-ping h-2 w-2 rounded-full bg-low" />
+          Données jusqu'au <span className="text-ink-3">{fmtDate(overview?.last_datetime)}</span>
+          {overview?.model && <>· modèle <span className="font-mono text-[12px] text-ink-3">{overview.model.version}</span></>}
         </div>
-        <main className="mx-auto max-w-[1440px] px-6 py-6">
+        <motion.main
+          key={location.pathname}
+          className="mx-auto max-w-[1440px]"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        >
           <Outlet />
-        </main>
+        </motion.main>
       </div>
     </div>
   );

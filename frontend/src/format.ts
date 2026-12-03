@@ -93,13 +93,13 @@ export function levelOf(score: number): Level {
 }
 
 export const LEVEL_COLORS: Record<Level, string> = {
-  low: "#4e8a73",
-  medium: "#b8720b",
-  high: "#c8102e",
+  low: "#067647",
+  medium: "#b45309",
+  high: "#c81e1e",
 };
 
 /** Couleur continue d'un score 0-100 (graphes). */
 export function riskColor(score: number | null | undefined): string {
-  if (score == null || score <= 0) return "#9aa8b6";
+  if (score == null || score <= 0) return "#a5acbb";
   return LEVEL_COLORS[levelOf(score)];
 }

@@ -44,7 +44,7 @@ export default function Markdown({ text }: { text: string }) {
     const heading = /^(#{1,4})\s+(.*)$/.exec(trimmed);
     if (heading) {
       blocks.push(
-        <p key={k} className="eyebrow mt-3 text-ink-3 first:mt-0">
+        <p key={k} className="mt-3 font-display text-base text-ink first:mt-0">
           {inline(heading[2], k)}
         </p>,
       );
@@ -59,13 +59,13 @@ export default function Markdown({ text }: { text: string }) {
         i++;
       }
       blocks.push(
-        <div key={k} className="scroll-thin my-2 overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
+        <div key={k} className="scroll-thin my-2 overflow-x-auto rounded-2xl border border-rule-2">
+          <table className="w-full border-collapse text-[13px]">
             <tbody>
               {rows.map((r, ri) => (
-                <tr key={ri} className={ri === 0 ? "border-b border-rule font-semibold" : "border-b border-rule-2"}>
+                <tr key={ri} className={ri === 0 ? "bg-paper font-semibold" : "border-t border-rule-2"}>
                   {r.map((c, ci) => (
-                    <td key={ci} className="px-2 py-1">{inline(c, `${k}-${ri}-${ci}`)}</td>
+                    <td key={ci} className="px-3 py-2">{inline(c, `${k}-${ri}-${ci}`)}</td>
                   ))}
                 </tr>
               ))}

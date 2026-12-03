@@ -1,66 +1,44 @@
-import { useMemo } from "react";
 import { LEVEL_COLORS, LEVEL_LABELS, levelOf } from "../format";
 
+const SOFT = { low: "#e7f6ee", medium: "#fef3e2", high: "#fdecec" } as const;
+
 /**
- * Sceau de risque — élément signature de l'interface.
- *
- * Inspiré des rosaces guillochées de l'impression de sécurité (billets, chèques) :
- * des courbes concentriques ondulées se superposent. La couleur suit le niveau de
- * risque ; le nombre de lobes et de traits augmente avec le score : un sceau « calme »
- * pour une opération banale, une rosace dense et serrée pour une opération à risque.
+ * Anneau de score de risque (design « Calm Ops ») : l'arc se trace à l'apparition,
+ * la couleur et le libellé indiquent le niveau.
  */
-export default function RiskSeal({ score, size = 132, caption }: { score: number; size?: number; caption?: string }) {
+export default function RiskSeal({ score, size = 112, caption }: { score: number; size?: number; caption?: string }) {
   const level = levelOf(score);
   const color = LEVEL_COLORS[level];
-  const paths = useMemo(() => {
-    const c = 50;
-    const lobes = 5 + Math.round((score / 100) * 9); // 5 -> 14 lobes
-    const lines = 5 + Math.round((score / 100) * 5); // 5 -> 10 traits
-    const out: { d: string; o: number }[] = [];
-    for (let k = 0; k < lines; k++) {
-      const base = 30 + k * (16 / lines);
-      const amp = 2.2 + (score / 100) * 2.6;
-      const phase = (k * Math.PI) / lines;
-      let d = "";
-      const steps = 220;
-      for (let i = 0; i <= steps; i++) {
-        const t = (i / steps) * Math.PI * 2;
-        const r = base + amp * Math.sin(lobes * t + phase) + 0.9 * Math.sin((lobes * 2 + 1) * t - phase);
-        const x = c + r * Math.cos(t);
-        const y = c + r * Math.sin(t);
-        d += `${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
-      }
-      out.push({ d: d + "Z", o: 0.35 + 0.55 * (k / Math.max(1, lines - 1)) });
-    }
-    return out;
-  }, [score]);
-
+  const stroke = Math.max(6, size * 0.09);
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - Math.max(0, Math.min(100, score)) / 100);
   return (
-    <figure className="inline-flex flex-col items-center" aria-label={`Score de risque ${Math.round(score)} sur 100, niveau ${LEVEL_LABELS[level]}`}>
-      <svg width={size} height={size} viewBox="0 0 100 100" role="img">
-        <circle cx="50" cy="50" r="49" fill="none" stroke={color} strokeOpacity="0.25" strokeWidth="0.6" />
-        {paths.map((p, i) => (
-          <path
-            key={i}
-            d={p.d}
-            pathLength={1}
-            className="seal-line"
-            style={{ animationDelay: `${i * 55}ms` }}
+    <figure className="m-0 inline-flex flex-col items-center gap-3" aria-label={`Score de risque ${Math.round(score)} sur 100, niveau ${LEVEL_LABELS[level]}`}>
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: "rotate(-90deg)" }} aria-hidden="true">
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={SOFT[level]} strokeWidth={stroke} />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
             fill="none"
             stroke={color}
-            strokeOpacity={p.o}
-            strokeWidth="0.45"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={offset}
+            style={{ animation: "fg-ring 1.4s cubic-bezier(.22,1,.36,1) .15s both", ["--fg-c" as string]: `${c}` }}
           />
-        ))}
-        <circle cx="50" cy="50" r="22" fill="#fbfcfb" stroke={color} strokeWidth="0.8" />
-        <text x="50" y="52.5" textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontWeight="600" fontSize="15" fill={color}>
-          {Math.round(score)}
-        </text>
-        <text x="50" y="62" textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontSize="4.6" fill="#5b6b7f" letterSpacing="0.6">
-          / 100
-        </text>
-      </svg>
-      <figcaption className="eyebrow mt-1" style={{ color }}>
+        </svg>
+        <div className="absolute inset-0 grid place-items-center text-center">
+          <div>
+            <div className="font-display leading-none" style={{ color, fontSize: size * 0.29, fontWeight: 700 }}>{Math.round(score)}</div>
+            <div className="mt-0.5 text-[11px] text-muted">sur 100</div>
+          </div>
+        </div>
+      </div>
+      <figcaption className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: SOFT[level], color }}>
         {caption ?? `Risque ${LEVEL_LABELS[level].toLowerCase()}`}
       </figcaption>
     </figure>

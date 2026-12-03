@@ -357,6 +357,7 @@ def alerts_summary(db: Session, *, risk_level: str | None = None, status: str | 
         "count": len(alerts),
         "total_amount": round(sum(a.total_amount for a in alerts), 2),
         "by_status": {STATUS_LABELS.get(k, k): v for k, v in by_status.items()},
+        "status_counts": dict(by_status),
         "by_level": dict(by_level),
         "by_pattern": dict(sorted(by_pattern.items(), key=lambda kv: -kv[1])),
         "top_alerts": [{"alert_ref": a.alert_ref, "title": a.title, "risk_score": a.risk_score,
