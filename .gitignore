@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Secrets et configuration locale
+.env
+backend/storage/.secret_key
+
+# Données d'exécution (base, modèles, imports, boîte d'envoi simulée)
+backend/storage/*
+!backend/storage/.gitkeep
+
+# Jeux de données volumineux (PaySim, IBM AML : à télécharger depuis Kaggle)
+# Tout le contenu de data/ est ignoré, sauf les fichiers .gitkeep.
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Divers
+.DS_Store
+Thumbs.db
+*.log

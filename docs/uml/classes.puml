@@ -1,0 +1,124 @@
+@startuml classes
+title FraudGraph — Diagramme de classes (entités principales)
+skinparam classAttributeIconSize 0
+hide empty methods
+
+class User {
+  id : int
+  username : str
+  full_name : str
+  role : {admin, analyst}
+  hashed_password : str
+  is_active : bool
+}
+class AuditLog {
+  created_at : datetime
+  action : str
+  entity_type : str
+  entity_id : str
+  success : bool
+  details : JSON
+}
+class ImportJob {
+  filename : str
+  status : str
+  rows_total : int
+  rows_imported : int
+  rows_rejected : int
+  quality_report : JSON
+}
+class Account {
+  id : str
+  kind : {customer, merchant}
+  holder_name : str
+  email : str
+  phone : str
+}
+note right of Account : coordonnées fictives\n(démonstration des notifications)
+class Transaction {
+  tx_ref : str
+  step : int
+  occurred_at : datetime
+  type : {CASH_IN, CASH_OUT, DEBIT, PAYMENT, TRANSFER}
+  amount : float
+  oldbalance_org : float
+  oldbalance_dest : float
+  is_fraud : int
+}
+class AnalysisRun {
+  status : str
+  as_of_step : int
+  model_version : str
+  stats : JSON
+}
+class RiskAssessment {
+  ml_probability : float
+  ml_component : float
+  graph_score : float
+  temporal_score : float
+  anomaly_score : float
+  risk_score : float
+  risk_level : {low, medium, high}
+  reasons : JSON
+  contributions : JSON
+}
+class PatternDetection {
+  pattern_type : str
+  category : {graph, temporal}
+  main_account : str
+  step_start : int
+  step_end : int
+  severity : float
+  description : str
+}
+class Alert {
+  alert_ref : str
+  title : str
+  risk_score : float
+  risk_level : str
+  status : {new, in_progress, confirmed, rejected, closed}
+  reasons : JSON
+  detected_step : int
+}
+class AlertEvent {
+  event_type : str
+  from_status : str
+  to_status : str
+  comment : str
+}
+class Notification {
+  channel : {email, sms}
+  recipient : str
+  body : str
+  status : str
+}
+class Conversation {
+  title : str
+}
+class ChatMessage {
+  role : {user, assistant}
+  content : str
+  api_messages : JSON
+  tool_trace : JSON
+  references : JSON
+}
+
+User "1" -- "*" AuditLog : effectue >
+User "1" -- "*" ImportJob : lance >
+ImportJob "1" -- "*" Transaction : produit >
+Account "1" -- "*" Transaction : émet >
+Account "1" -- "*" Transaction : reçoit >
+Transaction "1" -- "0..1" RiskAssessment
+AnalysisRun "1" -- "*" RiskAssessment : calcule >
+AnalysisRun "1" -- "*" PatternDetection : détecte >
+PatternDetection "*" -- "*" Transaction : implique >
+PatternDetection "*" -- "*" Account : implique >
+Alert "*" -- "*" Transaction : principales / liées >
+Alert "*" -- "*" Account
+Alert "*" -- "*" PatternDetection : motivée par >
+Alert "1" *-- "*" AlertEvent : historique
+Alert "1" -- "*" Notification
+User "0..1" -- "*" Alert : assignée à <
+User "1" -- "*" Conversation
+Conversation "1" *-- "*" ChatMessage
+@enduml

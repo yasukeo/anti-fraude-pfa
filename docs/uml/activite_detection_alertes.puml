@@ -1,0 +1,48 @@
+@startuml activite_detection_alertes
+title Activité — détection et gestion des alertes
+start
+partition "Administrateur" {
+  :Importer un fichier CSV;
+  if (Colonnes obligatoires présentes ?) then (non)
+    :Rejeter le fichier\n(rapport qualité);
+    stop
+  endif
+  :Valider les lignes\n(types, montants, identifiants, doublons);
+  if (Plus de 50 % de lignes invalides ?) then (oui)
+    :Rejeter le fichier;
+    stop
+  endif
+  :Insérer les transactions valides;
+}
+partition "Analyse (système)" {
+  :Calculer les variables causales\n(transactionnelles, temporelles, relationnelles);
+  :Prédire avec le modèle actif\n(probabilité, SHAP, anomalie);
+  fork
+    :Détecter les motifs de graphe;
+  fork again
+    :Détecter les motifs temporels;
+  end fork
+  :Combiner les indicateurs : score 0-100\net niveau (faible / modéré / élevé);
+  if (Niveau élevé ?) then (oui)
+    :Regrouper les opérations partageant un motif;
+    :Créer l'alerte (statut « nouvelle »);
+    if (Score au-dessus du seuil de notification ?) then (oui)
+      :Notifier le client\n(message prudent, canal simulé);
+    endif
+  endif
+}
+partition "Analyste" {
+  :Consulter l'alerte\n(motifs, opérations, graphe, assistant);
+  :Prendre en charge (« en cours d'analyse »);
+  repeat
+    :Investiguer, ajouter des observations;
+  repeat while (Décision prise ?) is (non)
+  if (Fraude avérée après vérification ?) then (oui)
+    :Confirmer (justification obligatoire);
+  else (non)
+    :Rejeter (justification obligatoire);
+  endif
+  :Clôturer l'alerte;
+}
+stop
+@enduml
