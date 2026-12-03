@@ -1,6 +1,6 @@
 import cytoscape, { type Core, type ElementDefinition } from "cytoscape";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
-import { riskColor } from "../format";
+import { levelOf } from "../format";
 import type { GraphData, GraphEdge, GraphNode } from "../types";
 
 export type GraphSelection = { kind: "node"; node: GraphNode } | { kind: "edge"; edge: GraphEdge } | null;
@@ -11,6 +11,10 @@ export interface GraphHandle {
 }
 
 const SHAPES: Record<string, string> = { customer: "ellipse", merchant: "round-rectangle", agent: "diamond" };
+/** Palette « Calm Ops » : indigo pour le flux normal, ocre et rouge pour le risque. */
+const GRAPH_COLORS = { low: "#818cf8", medium: "#b45309", high: "#c81e1e" } as const;
+const NEUTRAL = "#cfd4de";
+const riskColor = (score: number | null | undefined) => (score == null ? NEUTRAL : GRAPH_COLORS[levelOf(score)]);
 
 function toElements(data: GraphData): ElementDefinition[] {
   const maxAmount = Math.max(1, ...data.edges.map((e) => e.amount));
@@ -20,11 +24,11 @@ function toElements(data: GraphData): ElementDefinition[] {
       data: {
         id: n.id,
         label: n.id,
-        color: n.kind === "customer" ? riskColor(n.max_risk) : "#c8d2cc",
+        color: n.kind === "customer" ? riskColor(n.max_risk) : NEUTRAL,
         size: n.is_center ? 34 : Math.min(30, 14 + Math.sqrt(degree) * 3),
         shape: SHAPES[n.kind] ?? "ellipse",
         bw: n.is_center ? 3 : n.in_alert && n.kind === "customer" ? 2 : 0.8,
-        bc: n.is_center ? "#0f1b2d" : n.in_alert && n.kind === "customer" ? "#c8102e" : "#ffffff",
+        bc: n.is_center ? "#0b1220" : n.in_alert && n.kind === "customer" ? "#c81e1e" : "#ffffff",
         center: n.is_center ? 1 : 0,
         raw: n,
       },
@@ -35,7 +39,7 @@ function toElements(data: GraphData): ElementDefinition[] {
       id: e.id,
       source: e.source,
       target: e.target,
-      color: e.highlight ? "#c8102e" : riskColor(e.max_risk),
+      color: e.highlight ? "#c81e1e" : e.max_risk != null && levelOf(e.max_risk) !== "low" ? riskColor(e.max_risk) : "#a5b4fc",
       width: 0.8 + 5 * Math.sqrt(e.amount / maxAmount),
       label: e.count > 1 ? `×${e.count}` : "",
       raw: e,
@@ -58,13 +62,13 @@ const STYLE: any[] = [
       "border-width": "data(bw)",
       "border-color": "data(bc)",
       label: "data(label)",
-      "font-family": "IBM Plex Mono, monospace",
+      "font-family": "JetBrains Mono Variable, monospace",
       "font-size": 7.5,
-      color: "#1b2a41",
+      color: "#344054",
       "text-valign": "bottom",
       "text-margin-y": 3,
-      "text-background-color": "#fbfcfb",
-      "text-background-opacity": 0.85,
+      "text-background-color": "#fafbfc",
+      "text-background-opacity": 0.9,
       "text-background-padding": 1,
     },
   },
@@ -80,16 +84,16 @@ const STYLE: any[] = [
       "curve-style": "bezier",
       opacity: 0.8,
       label: "data(label)",
-      "font-family": "IBM Plex Mono, monospace",
+      "font-family": "JetBrains Mono Variable, monospace",
       "font-size": 7,
-      color: "#5b6b7f",
-      "text-background-color": "#fbfcfb",
+      color: "#5d6679",
+      "text-background-color": "#fafbfc",
       "text-background-opacity": 1,
       "text-background-padding": 1,
     },
   },
   { selector: "edge.hl", style: { opacity: 1, "z-index": 10 } },
-  { selector: ":selected", style: { "overlay-color": "#2f6e62", "overlay-opacity": 0.18, "overlay-padding": 4 } },
+  { selector: ":selected", style: { "overlay-color": "#4f46e5", "overlay-opacity": 0.18, "overlay-padding": 4 } },
 ];
 
 function layoutOptions(name: GraphLayout): cytoscape.LayoutOptions {
@@ -122,7 +126,7 @@ export default function GraphView({
 
   useImperativeHandle(handle, () => ({
     fit: () => cyRef.current?.fit(undefined, 24),
-    exportPng: () => cyRef.current?.png({ full: true, scale: 2, bg: "#fbfcfb" }) ?? null,
+    exportPng: () => cyRef.current?.png({ full: true, scale: 2, bg: "#ffffff" }) ?? null,
   }));
 
   useEffect(() => {
@@ -140,6 +144,15 @@ export default function GraphView({
     cy.on("tap", (e) => {
       if (e.target === cy) onSelectRef.current?.(null);
     });
+    // Petits graphes : éviter un zoom démesuré après l'ajustement automatique.
+    const capZoom = () => {
+      if (cy.zoom() > 1.6) {
+        cy.zoom(1.6);
+        cy.center();
+      }
+    };
+    capZoom();
+    cy.on("layoutstop", capZoom);
     cyRef.current = cy;
     return () => {
       cy.destroy();
@@ -147,7 +160,7 @@ export default function GraphView({
     };
   }, [data, layout]);
 
-  return <div ref={container} style={{ height }} className="w-full rounded-md border border-rule bg-sheet" aria-label="Graphe transactionnel" />;
+  return <div ref={container} style={{ height }} className="w-full rounded-[22px] bg-[#fafbfc] [background-image:radial-gradient(circle_at_1px_1px,#e6e8ee_1px,transparent_0)] [background-size:22px_22px]" aria-label="Graphe transactionnel" />;
 }
 
 export function GraphLegend() {
@@ -166,14 +179,14 @@ export function GraphLegend() {
     </span>
   );
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-      {item("ellipse", "#4e8a73", "Client (risque faible)")}
-      {item("ellipse", "#b8720b", "Risque modéré")}
-      {item("ellipse", "#c8102e", "Risque élevé")}
-      {item("round-rectangle", "#c8d2cc", "Marchand")}
-      {item("diamond", "#c8d2cc", "Agent / guichet")}
-      {item("ellipse", "#fbfcfb", "Compte central", "#0f1b2d")}
-      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-0.5 w-5 bg-stamp" />Flux lié à l'alerte</span>
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-3">
+      {item("ellipse", GRAPH_COLORS.low, "Client (risque faible)")}
+      {item("ellipse", GRAPH_COLORS.medium, "Risque modéré")}
+      {item("ellipse", GRAPH_COLORS.high, "Risque élevé")}
+      {item("round-rectangle", NEUTRAL, "Marchand")}
+      {item("diamond", NEUTRAL, "Agent / guichet")}
+      {item("ellipse", "#ffffff", "Compte central", "#0b1220")}
+      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-0.5 w-5 rounded-full bg-stamp" />Flux lié à l'alerte</span>
       <span>Épaisseur = montant · ×n = nombre d'opérations</span>
     </div>
   );
