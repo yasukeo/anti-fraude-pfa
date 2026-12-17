@@ -1,0 +1,38 @@
+@startuml uc_vue_ensemble
+!include _theme.iuml
+!pragma layout smetana
+title Cas d'utilisation — vue d'ensemble
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Administrateur" as AD
+actor "Utilisateur\nauthentifié" as U
+actor "Analyste\nfraude" as A
+actor "API Claude" as CL <<système externe>>
+actor "Client bancaire" as CB <<externe>>
+
+AD -|> U
+U <|- A
+
+rectangle "Plateforme Anti-Fraude" {
+  usecase "Administrer la plateforme\n(utilisateurs, données, analyses,\nmodèles, paramètres, audit)" as P_ADMIN
+  usecase "Consulter et investiguer\n(tableau de bord, transactions,\ngraphe, temps, motifs, alertes)" as P_CONSULT
+  usecase "S'authentifier" as P_ACCES
+  usecase "Utiliser l'assistant\nconversationnel" as P_ASSIST
+  usecase "Traiter les alertes\n(statut, observations, notification)" as P_TREAT
+}
+
+AD --> P_ADMIN
+U --> P_CONSULT
+U --> P_ACCES
+A --> P_ASSIST
+A --> P_TREAT
+P_ASSIST ---> CL
+P_TREAT ---> CB
+
+note top of U
+  Les cas détaillés de chaque paquet
+  sont présentés dans les diagrammes suivants.
+end note
+@enduml

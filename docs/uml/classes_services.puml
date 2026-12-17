@@ -1,0 +1,216 @@
+@startuml classes_services
+!include _theme.iuml
+!pragma layout smetana
+allowmixing
+left to right direction
+title Anti-Fraude — Diagramme de classes (architecture applicative)
+
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+package "Présentation (React + TypeScript)" {
+  class "Pages React" as Pages <<UI>> {
+    Dashboard, Alerts, AlertDetail,
+    Transactions, GraphExplorer, Temporal,
+    Patterns, Assistant, Simulator, Admin…
+  }
+  class ApiClient <<UI>> {
+    + api(path, options) : Promise
+    + useApi(path) : {data, loading, error}
+  }
+}
+
+package "API REST (FastAPI)" {
+  class AuthRouter <<router>> {
+    + login(username, password) : Token
+    + me() : User
+    + users CRUD
+  }
+  class ExploreRouter <<router>> {
+    + transactions / accounts / graph
+    + patterns / temporal / alerts
+    + changeStatus() / comment() / notify()
+    + dashboard() / overview()
+  }
+  class OperationsRouter <<router>> {
+    + imports() / analysisRuns()
+    + models() / train() / activate()
+    + scoreTransaction()
+  }
+  class AssistantRouter <<router>> {
+    + conversations CRUD
+    + postMessage(content, context)
+  }
+  class Security <<service>> {
+    + PERMISSIONS : Map<Role, Set<str>>
+    + create_access_token(user) : str
+    + get_current_user(token) : User
+    + require(perm) : Dependency
+  }
+}
+
+package "Services métier" {
+  class Importer <<service>> {
+    + read_csv_file(path) : DataFrame
+    + validate(df) : (valides, rapport)
+    + insert_transactions(df, job)
+    + run_import(job)
+  }
+  class FeatureBuilder <<service>> {
+    + build_features(tx) : DataFrame
+    + feature_columns(groupes) : list
+  }
+  class CausalCounter {
+    + cumulative(col, clé, pas)
+    + before(col, clé, pas)
+    + window(col, clé, pas, w)
+  }
+  class Candidate {
+    + name : str
+    + family : str
+    + feature_groups : list
+    + fit(X, y, X_val, y_val)
+    + score(X) : ndarray
+  }
+  class Trainer <<service>> {
+    + chronological_split(pas) : Split
+    + train_and_compare(tx, version) : rapport
+    + best_f1_threshold(y, score) : float
+  }
+  class ModelRegistry {
+    + versions() : list
+    + active_version() : str
+    + set_active(version)
+    + load(version) : FraudModel
+  }
+  class FraudModel {
+    + version : str
+    + threshold : float
+    + predict_proba(X) : ndarray
+    + anomaly_percentile(X) : ndarray
+    + contributions(X) : SHAP
+  }
+  class GraphPatternDetector <<service>> {
+    + detect_fan_in() / detect_fan_out()
+    + detect_gather_scatter()
+    + detect_cycles() / detect_chains()
+    + detect_repeated()
+  }
+  class TemporalDetector <<service>> {
+    + detect_activity_spikes()
+    + detect_rapid_succession()
+    + detect_behavior_change()
+  }
+  class Detection {
+    + pattern_type : str
+    + category : str
+    + severity : float
+    + tx_ids : list
+    + signature() : str
+  }
+  class RiskScorer <<service>> {
+    + ml_component(p, seuil)
+    + combine(m, g, t, a, cfg) : score
+    + risk_level(score, cfg) : niveau
+    + build_reasons(...) : motifs
+  }
+  class AnalysisPipeline <<service>> {
+    + run_analysis(run, as_of_step, notify)
+  }
+  class RealtimeScorer <<service>> {
+    + score_transaction(payload, persist) : résultat
+  }
+  class AlertService <<service>> {
+    + TRANSITIONS : Map
+    + create_alert(...) : Alert
+    + group_transactions(...) : groupes
+    + change_status(alert, to, user, comment)
+    + add_comment(alert, user, comment)
+  }
+  class NotificationService <<service>> {
+    + compose(alert, compte, tx) : messages
+    + notify_alert(alert, txs, force)
+  }
+  class AssistantService <<service>> {
+    + model : str
+    + online() : bool
+    + reply(user, historique, question, contexte)
+  }
+  class ToolRegistry <<service>> {
+    + 11 outils en lecture seule
+    + execute(user, outil, args) : ToolResult
+  }
+  class OfflineAssistant <<service>> {
+    + answer(user, question, contexte)
+  }
+  class JobRunner <<service>> {
+    + import_job() / analysis_job()
+    + training_job() / busy()
+  }
+}
+
+package "Persistance" {
+  class "Modèles ORM\n(SQLAlchemy)" as ORM <<entity>>
+  database "SQLite / PostgreSQL" as DB
+}
+
+package "Services externes" {
+  class "API Claude\n(Messages + outils)" as Claude <<external>>
+  class "Boîte d'envoi simulée\n(courriel / SMS)" as Outbox <<external>>
+}
+
+Pages ..> ApiClient
+ApiClient ..> AuthRouter : HTTPS + JWT
+ApiClient ..> ExploreRouter
+ApiClient ..> OperationsRouter
+ApiClient ..> AssistantRouter
+
+AuthRouter ..> Security
+ExploreRouter ..> Security
+OperationsRouter ..> Security
+AssistantRouter ..> Security
+
+OperationsRouter ..> JobRunner
+OperationsRouter ..> RealtimeScorer
+ExploreRouter ..> AlertService
+ExploreRouter ..> NotificationService
+AssistantRouter ..> AssistantService
+
+JobRunner ..> Importer
+JobRunner ..> AnalysisPipeline
+JobRunner ..> Trainer
+
+AnalysisPipeline ..> FeatureBuilder
+AnalysisPipeline ..> ModelRegistry
+AnalysisPipeline ..> GraphPatternDetector
+AnalysisPipeline ..> TemporalDetector
+AnalysisPipeline ..> RiskScorer
+AnalysisPipeline ..> AlertService
+AnalysisPipeline ..> NotificationService
+
+RealtimeScorer ..> FeatureBuilder
+RealtimeScorer ..> ModelRegistry
+RealtimeScorer ..> RiskScorer
+RealtimeScorer ..> AlertService
+
+FeatureBuilder *-- CausalCounter
+TemporalDetector ..> CausalCounter
+Trainer "1" o-- "*" Candidate : compare >
+Trainer ..> ModelRegistry : enregistre >
+ModelRegistry "1" o-- "*" FraudModel : versions >
+GraphPatternDetector ..> Detection : produit >
+TemporalDetector ..> Detection : produit >
+
+AssistantService --> Claude
+AssistantService ..> ToolRegistry
+AssistantService ..> OfflineAssistant : repli
+OfflineAssistant ..> ToolRegistry
+NotificationService --> Outbox
+
+Importer ..> ORM
+AnalysisPipeline ..> ORM
+AlertService ..> ORM
+ToolRegistry ..> ORM
+ORM --> DB
+@enduml

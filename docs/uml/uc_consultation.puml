@@ -1,0 +1,51 @@
+@startuml uc_consultation
+!include _theme.iuml
+!pragma layout smetana
+title Cas d'utilisation — accès, consultation et investigation
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Administrateur" as AD
+actor "Utilisateur\nauthentifié" as U
+actor "Analyste\nfraude" as A
+
+AD -|> U
+U <|- A
+
+rectangle "Plateforme Anti-Fraude" {
+  package "Consultation et investigation" {
+    usecase "Consulter le tableau de bord" as UC_DASH
+    usecase "Rechercher et consulter\nles transactions" as UC_TX
+    usecase "Consulter l'explication\nd'un score de risque" as UC_EXPLAIN
+    usecase "Explorer le graphe\ndes comptes" as UC_GRAPH
+    usecase "Analyser l'activité\ntemporelle" as UC_TEMP
+    usecase "Consulter les motifs détectés" as UC_PAT
+    usecase "Consulter les alertes" as UC_ALERTS
+    usecase "Soumettre une opération\nà la détection" as UC_SCORE
+    usecase "Consulter les notifications\nenvoyées" as UC_NOTIFS
+  }
+  package "Accès" {
+    usecase "S'authentifier" as UC_LOGIN
+    usecase "Se déconnecter" as UC_LOGOUT
+  }
+}
+
+U --> UC_DASH
+U --> UC_TX
+U --> UC_GRAPH
+U --> UC_TEMP
+U --> UC_PAT
+U --> UC_ALERTS
+U --> UC_SCORE
+U --> UC_NOTIFS
+U --> UC_LOGIN
+U --> UC_LOGOUT
+UC_TX .> UC_EXPLAIN : <<include>>
+UC_SCORE .> UC_EXPLAIN : <<include>>
+
+note bottom of U
+  Chaque cas exige une session valide (jeton JWT)
+  et la permission correspondante du rôle (RBAC).
+end note
+@enduml

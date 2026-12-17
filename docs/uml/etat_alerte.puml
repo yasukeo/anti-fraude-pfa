@@ -1,0 +1,38 @@
+@startuml etat_alerte
+!include _theme.iuml
+!pragma layout smetana
+title États — cycle de vie d'une alerte
+
+[*] --> Nouvelle : analyse ou détection à la demande\n(groupe d'opérations à risque élevé)
+
+state "Nouvelle\n(new)" as Nouvelle
+state "En cours d'analyse\n(in_progress)" as EnCours
+state "Confirmée\n(confirmed)" as Confirmee
+state "Rejetée\n(rejected)" as Rejetee
+state "Clôturée\n(closed)" as Cloturee
+
+EnCours : entrée / assignée à l'analyste
+EnCours : observations, notification manuelle
+Confirmee : justification obligatoire
+Rejetee : justification obligatoire
+
+Nouvelle --> EnCours : prendre en charge
+Nouvelle --> Rejetee : rejeter [justification]
+EnCours --> Confirmee : confirmer [justification]
+EnCours --> Rejetee : rejeter [justification]
+EnCours --> Nouvelle : remettre en file
+Confirmee --> Cloturee : clôturer
+Rejetee --> Cloturee : clôturer
+Confirmee --> EnCours : rouvrir
+Rejetee --> EnCours : rouvrir
+Cloturee --> EnCours : rouvrir
+
+Cloturee --> [*]
+
+note bottom of Cloturee
+  Toute transition hors de ce schéma
+  lève une WorkflowError (HTTP 422).
+  Chaque changement crée un AlertEvent
+  et une entrée du journal d'audit.
+end note
+@enduml

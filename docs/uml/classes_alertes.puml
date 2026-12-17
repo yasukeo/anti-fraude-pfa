@@ -1,0 +1,142 @@
+@startuml classes_alertes
+!include _theme.iuml
+!pragma layout smetana
+title Modèle du domaine — rôles, alertes, notifications et assistant
+
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+package "Utilisateurs et rôles" {
+  abstract class User {
+    - id : int
+    - username : str {unique}
+    - full_name : str
+    - email : str [0..1]
+    - hashed_password : str
+    - is_active : bool
+    - last_login_at : datetime [0..1]
+    --
+    + has_permission(perm : str) : bool
+  }
+  class Administrateur {
+    + gerer_utilisateurs()
+    + importer(fichier : CSV)
+    + lancer_analyse()
+    + activer_modele(version : str)
+    + configurer(parametres)
+  }
+  class Analyste {
+    + traiter_alerte(alerte, statut, justification)
+    + ajouter_observation(alerte, texte)
+    + notifier_client(alerte)
+    + interroger_assistant(question)
+  }
+  class AuditLog {
+    - created_at : datetime
+    - action : str
+    - entity_type : str
+    - entity_id : str
+    - success : bool
+    - ip : str
+  }
+}
+
+package "Alertes et notifications" {
+  class Alert {
+    - alert_ref : str {unique}
+    - title : str
+    - risk_score : float
+    - risk_level : NiveauRisque
+    - reasons : JSON
+    - status : StatutAlerte
+    - total_amount : float
+    - created_at : datetime
+    --
+    + change_status(to, user, comment)
+    + add_comment(user, comment)
+  }
+  class AlertTransaction {
+    - role : {primary, related}
+  }
+  class AlertEvent {
+    - created_at : datetime
+    - event_type : {created, status_change,\n comment, notification}
+    - from_status : StatutAlerte
+    - to_status : StatutAlerte
+    - comment : str
+  }
+  class Notification {
+    - channel : Canal
+    - recipient : str
+    - subject : str
+    - body : str
+    - status : {sent, failed}
+    - sent_at : datetime
+  }
+}
+
+class ClientBancaire {
+  - nom : str
+  - email : str
+  - telephone : str
+}
+note bottom of ClientBancaire
+  Destinataire externe, sans accès
+  à la plateforme ; coordonnées fictives.
+end note
+
+class ModeleIA {
+  - version : str
+  - algorithme : str
+  - seuil : float
+  - actif : bool
+}
+
+package "Assistant conversationnel" {
+  class Conversation {
+    - title : str
+    - created_at : datetime
+  }
+  class ChatMessage {
+    - role : {user, assistant}
+    - content : str
+    - tool_trace : JSON
+    - references : JSON
+    - mode : {claude, offline}
+  }
+}
+
+class Transaction
+class PatternDetection
+
+enum StatutAlerte <<enumeration>> {
+  new
+  in_progress
+  confirmed
+  rejected
+  closed
+}
+enum Canal <<enumeration>> {
+  email
+  sms
+}
+
+User <|-- Administrateur
+User <|-- Analyste
+User "1" -- "*" AuditLog : effectue >
+
+ModeleIA "1" -- "*" Alert : détecte >
+Analyste "0..1" -- "*" Alert : traite >
+Alert "*" -- "1..*" ClientBancaire : concerne >
+Alert "1" *-- "1..*" AlertTransaction : regroupe >
+AlertTransaction "*" -- "1" Transaction : désigne >
+Alert "*" -- "*" PatternDetection : motivée par >
+Alert "1" *-- "*" AlertEvent : historique >
+Alert "1" -- "*" Notification : déclenche >
+Notification "*" -- "1" ClientBancaire : destinataire >
+Analyste "0..1" -- "*" Notification : envoie (manuellement) >
+
+Analyste "1" *-- "*" Conversation : possède >
+Conversation "1" *-- "*" ChatMessage : contient >
+@enduml

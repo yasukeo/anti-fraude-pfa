@@ -1,39 +1,42 @@
 @startuml sequence_transaction
-title Séquence — traitement d'une transaction soumise (scénarios 2, 5 et 9)
-actor Analyste
-participant "Interface\n(React)" as UI
-participant "API\n/detection/score" as API
-participant "Évaluation\n(realtime.py)" as RT
-participant "Variables\ncausales" as FE
-participant "Modèle IA\n(LightGBM + IForest)" as ML
+!include _theme.iuml
+title Séquence — traitement d'une opération soumise
+autonumber "<b>00"
+hide footbox
+
+actor "Analyste" as A
+participant "Interface" as UI
+participant "API\n/detection" as API
+participant "Realtime\nScorer" as RT
+participant "Modèle IA\n(variables,\npredict)" as ML
 participant "Détecteurs\nde motifs" as PD
-participant "Score et\nalertes" as SC
-participant "Notifications" as NS
+participant "Risk\nScorer" as RS
+participant "Alertes et\nnotifications" as AS
 database "Base" as DB
 
-Analyste -> UI : saisit l'opération
-UI -> API : POST (jeton JWT)
-API -> API : permission « detection:run »\nvalidation des champs
+A -> UI : saisit l'opération
+UI -> API : POST /score (JWT)
+API -> API : require(« detection:run »)\nvalidation des données
 API -> RT : score_transaction()
-RT -> DB : historique des deux comptes (pas <= s)
-RT -> FE : build_features(historique + opération)
-FE --> RT : variables T, Tm, R (pas < s uniquement)
-RT -> ML : probabilité, contributions SHAP, rang d'anomalie
-RT -> DB : motifs récents des comptes
-RT -> PD : motifs complétés par l'opération
-RT -> SC : combine(m, g, t, a) : score, niveau, motifs
-alt enregistrement demandé
-  RT -> DB : Transaction + RiskAssessment
+RT -> DB : historique des deux\ncomptes (pas < s)
+DB --> RT : opérations passées
+RT -> ML : variables causales,\nprobabilité, SHAP
+ML --> RT : p, rang d'anomalie,\ncontributions
+RT -> PD : motifs complétés\npar l'opération
+PD --> RT : sévérités g, t
+RT -> RS : combine(m, g, t, a)
+RS --> RT : score, niveau,\nmotifs de signalement
+
+opt « Enregistrer » coché
+  RT -> DB : Transaction +\nRiskAssessment
   opt niveau élevé
-    RT -> SC : create_alert()
-    SC -> DB : Alert + liens + AlertEvent « créée »
-    RT -> NS : notify_alert()
-    NS -> DB : Notification (statut d'envoi)
-    NS -> NS : boîte d'envoi simulée (courriel / SMS)
+    RT -> AS : créer l'alerte,\nnotifier le client
+    AS -> DB : Alert, Notification
   end
 end
+
 RT --> API : résultat motivé
-API -> DB : journal d'audit
-API --> UI : score, niveau, motifs, contributions
-UI --> Analyste : sceau de risque + explications
+API -> DB : AuditLog
+API --> UI : score, niveau,\nexplications
+UI --> A : anneau de score\net facteurs
 @enduml

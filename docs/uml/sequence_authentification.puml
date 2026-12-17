@@ -1,0 +1,54 @@
+@startuml sequence_authentification
+!include _theme.iuml
+title Séquence — authentification et contrôle d'accès (RBAC)
+autonumber "<b>00"
+hide footbox
+
+actor "Utilisateur" as User
+participant "Interface\n(React)" as UI
+participant "API REST\n(FastAPI)" as Auth
+participant "Security\n(JWT, bcrypt)" as Sec
+participant "Journal\nd'audit" as Audit
+database "Base" as DB
+
+== Connexion ==
+User -> UI : saisit identifiant et mot de passe
+UI -> Auth : POST /api/auth/login
+Auth -> DB : SELECT User WHERE username
+DB --> Auth : utilisateur
+Auth -> Sec : verify_password(mot de passe, hash bcrypt)
+alt identifiants invalides ou compte désactivé
+  Auth -> Audit : log_action(« login_failed », success = faux, ip)
+  Audit -> DB : INSERT AuditLog
+  Auth --> UI : 401 « Identifiant ou mot de passe incorrect »
+  UI --> User : message d'erreur
+else identifiants valides
+  Auth -> DB : UPDATE last_login_at
+  Auth -> Audit : log_action(« login », ip)
+  Audit -> DB : INSERT AuditLog
+  Auth -> Sec : create_access_token(user)
+  Sec --> Auth : JWT signé HS256 (sub, role, exp)
+  Auth --> UI : 200 {access_token, user}
+  UI -> UI : conserve le jeton, affiche le menu\nfiltré selon les permissions du rôle
+  UI --> User : tableau de bord
+end
+
+== Requête protégée (ex. changer le statut d'une alerte) ==
+User -> UI : action
+UI -> Auth : requête + en-tête « Authorization: Bearer JWT »
+Auth -> Sec : get_current_user(jeton)
+alt jeton absent, expiré ou invalide
+  Sec --> UI : 401 Authentification requise
+  UI --> User : retour à la page de connexion
+else jeton valide
+  Sec -> DB : charger User (actif ?)
+  Sec -> Sec : require(« alerts:update »)\nhas_permission(role, permission)
+  alt permission absente du rôle
+    Sec -> Audit : log_action(« access_denied »)
+    Sec --> UI : 403 Accès refusé
+  else autorisé
+    Sec --> Auth : utilisateur courant
+    Auth --> UI : 200 résultat
+  end
+end
+@enduml

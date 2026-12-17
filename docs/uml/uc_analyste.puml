@@ -1,0 +1,34 @@
+@startuml uc_analyste
+!include _theme.iuml
+!pragma layout smetana
+title Cas d'utilisation — traitement des alertes et assistant
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Analyste\nfraude" as A
+actor "API Claude" as CL <<système externe>>
+actor "Client bancaire" as CB <<externe>>
+
+rectangle "Plateforme Anti-Fraude" {
+  package "Traitement des alertes" {
+    usecase "Traiter une alerte\n(changer de statut)" as UC_TREAT
+    usecase "Justifier la décision" as UC_JUSTIFY
+    usecase "Ajouter une observation" as UC_COMMENT
+    usecase "Notifier le client" as UC_NOTIFY
+  }
+  package "Assistant conversationnel" {
+    usecase "Interroger l'assistant" as UC_ASK
+    usecase "Gérer ses conversations" as UC_CONV
+  }
+}
+
+A --> UC_TREAT
+A --> UC_COMMENT
+A --> UC_NOTIFY
+A --> UC_ASK
+A --> UC_CONV
+UC_TREAT <. UC_JUSTIFY : <<extend>>\n(confirmer / rejeter)
+UC_ASK ---> CL
+UC_NOTIFY ---> CB
+@enduml

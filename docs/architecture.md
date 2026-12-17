@@ -1,6 +1,6 @@
 # Architecture et choix techniques
 
-Ce document justifie les choix de conception de FraudGraph. Il sert de base aux chapitres
+Ce document justifie les choix de conception de la plateforme Anti-Fraude. Il sert de base aux chapitres
 « conception » et « réalisation » du rapport.
 
 ## 1. Organisation logicielle

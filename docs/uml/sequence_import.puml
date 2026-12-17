@@ -1,0 +1,47 @@
+@startuml sequence_import
+!include _theme.iuml
+title Séquence — import d'un fichier CSV
+autonumber "<b>00"
+hide footbox
+
+actor "Administrateur" as Admin
+participant "Interface" as UI
+participant "API\n/imports" as API
+participant "JobRunner\n(tâche de fond)" as Job
+participant "Importer" as Imp
+database "Base" as DB
+
+Admin -> UI : choisit le fichier,\ncoche « analyser après import »
+UI -> API : POST /api/imports (multipart, JWT)
+API -> API : require(« data:import »)
+alt extension autre que .csv
+  API -> DB : INSERT AuditLog (« import_rejected »)
+  API --> UI : 415 « Seuls les fichiers CSV sont acceptés »
+else fichier > 1 Go
+  API --> UI : 413 « Fichier trop volumineux »
+else
+  API -> DB : INSERT ImportJob (pending)
+  API -> DB : INSERT AuditLog (« import_started »)
+  API ->> Job : import_job(job_id, analyze_after)
+  API --> UI : 202 ImportJob
+end
+
+group Tâche de fond
+  Job -> Imp : run_import(job)
+  Imp -> Imp : read_csv_file() :\ncolonnes obligatoires ?
+  Imp -> Imp : validate() : types, montants,\nidentifiants, doublons, soldes
+  alt fichier illisible, aucune ligne valide\nou plus de 50 % de lignes invalides
+    Imp -> DB : ImportJob = rejected + rapport qualité
+  else
+    Imp -> DB : INSERT Account (coordonnées fictives)\n+ Transaction
+    Imp -> DB : ImportJob = completed + rapport qualité
+    opt « analyser après import »
+      Job ->> Job : analyse complète (séquence suivante)
+    end
+  end
+end
+
+UI -> API : GET /api/imports/{id} (interrogation périodique)
+API --> UI : statut, rapport qualité
+UI --> Admin : import terminé ou rejeté
+@enduml
