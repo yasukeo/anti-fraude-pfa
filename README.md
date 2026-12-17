@@ -1,9 +1,9 @@
-# FraudGraph AI — détection des fraudes bancaires, analyse temporelle des graphes et assistant d'investigation
+# Anti-Fraude — détection des fraudes bancaires, analyse temporelle des graphes et assistant d'investigation
 
 Projet de Fin d'Année — EMSI, filière Intelligence Artificielle & Science des Données (2026-2027).
 Cahier des charges : `Cahier d charges PFA banque.pdf`.
 
-FraudGraph est une plateforme web complète : import et contrôle qualité des transactions, détection par IA,
+Anti-Fraude est une plateforme web complète : import et contrôle qualité des transactions, détection par IA,
 analyse des graphes transactionnels et de leur évolution dans le temps, score de risque combiné, alertes avec
 workflow de traitement, notification (simulée) des clients et assistant conversationnel fondé sur Claude.
 
@@ -62,16 +62,20 @@ cd backend
 .venv\Scripts\python -m scripts.convert_ibm_aml --trans ..\data\PFA\HI-Small_Trans.csv --patterns ..\data\PFA\HI-Small_Patterns.txt
 ```
 
-### Deux bases de démonstration
+### Bases de démonstration
 
 | Base | Données | Modèle à activer | Intérêt pour la démo |
 |---|---|---|---|
 | `storage/fraud.db` (par défaut) | PaySim, période de test (pas 408–743, 383 447 opérations, jamais vues à l'entraînement) | `paysim-v1` | jeu officiel du cahier des charges : précision 99,4 %, rappel 86,9 % au niveau « élevé » |
+| `storage/fraud_paysim_complet.db` | PaySim complet (pas 1–743, 6 362 620 opérations) | `paysim-v1` | volume réel du jeu ; les pas 1–354 ayant servi à l'entraînement et à la validation, les scores y sont optimistes |
 | `storage/fraud_synthetic.db` | jeu synthétique (93 438 opérations) | `synthetic-v1` | cycles, chaînes, concentrations visibles dans le graphe (absents de PaySim) |
 
-Pour basculer sur la base synthétique : ajouter `DATABASE_URL=sqlite:///storage/fraud_synthetic.db` dans
-`backend/.env`, redémarrer l'API, puis activer le modèle `synthetic-v1` (Administration → Modèles IA).
-Le modèle actif est commun aux deux bases : il doit correspondre aux données affichées.
+Pour basculer sur une autre base : renseigner par exemple `DATABASE_URL=sqlite:///storage/fraud_synthetic.db`
+dans `backend/.env`, redémarrer l'API, puis activer le modèle correspondant (Administration → Modèles IA).
+Le modèle actif est commun à toutes les bases : il doit correspondre aux données affichées.
+
+Créer la base PaySim complète (≈ 1 h, import par tranches pour tenir en mémoire) :
+`python -m scripts.load_paysim_complet` depuis `backend/`.
 
 Recréer la base PaySim : extraire les pas ≥ 408 du fichier PaySim dans `data/paysim_test_408_743.csv`, activer
 `paysim-v1`, puis `python -m scripts.setup_demo --reset --csv ..\data\paysim_test_408_743.csv`.
