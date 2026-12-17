@@ -1,124 +1,252 @@
 @startuml classes
-title FraudGraph — Diagramme de classes (entités principales)
+!include _theme.iuml
+!pragma layout smetana
+title Anti-Fraude — Modèle du domaine (vue intégrale)
+
 skinparam classAttributeIconSize 0
-hide empty methods
-
-class User {
-  id : int
-  username : str
-  full_name : str
-  role : {admin, analyst}
-  hashed_password : str
-  is_active : bool
-}
-class AuditLog {
-  created_at : datetime
-  action : str
-  entity_type : str
-  entity_id : str
-  success : bool
-  details : JSON
-}
-class ImportJob {
-  filename : str
-  status : str
-  rows_total : int
-  rows_imported : int
-  rows_rejected : int
-  quality_report : JSON
-}
-class Account {
-  id : str
-  kind : {customer, merchant}
-  holder_name : str
-  email : str
-  phone : str
-}
-note right of Account : coordonnées fictives\n(démonstration des notifications)
-class Transaction {
-  tx_ref : str
-  step : int
-  occurred_at : datetime
-  type : {CASH_IN, CASH_OUT, DEBIT, PAYMENT, TRANSFER}
-  amount : float
-  oldbalance_org : float
-  oldbalance_dest : float
-  is_fraud : int
-}
-class AnalysisRun {
-  status : str
-  as_of_step : int
-  model_version : str
-  stats : JSON
-}
-class RiskAssessment {
-  ml_probability : float
-  ml_component : float
-  graph_score : float
-  temporal_score : float
-  anomaly_score : float
-  risk_score : float
-  risk_level : {low, medium, high}
-  reasons : JSON
-  contributions : JSON
-}
-class PatternDetection {
-  pattern_type : str
-  category : {graph, temporal}
-  main_account : str
-  step_start : int
-  step_end : int
-  severity : float
-  description : str
-}
-class Alert {
-  alert_ref : str
-  title : str
-  risk_score : float
-  risk_level : str
-  status : {new, in_progress, confirmed, rejected, closed}
-  reasons : JSON
-  detected_step : int
-}
-class AlertEvent {
-  event_type : str
-  from_status : str
-  to_status : str
-  comment : str
-}
-class Notification {
-  channel : {email, sms}
-  recipient : str
-  body : str
-  status : str
-}
-class Conversation {
-  title : str
-}
-class ChatMessage {
-  role : {user, assistant}
-  content : str
-  api_messages : JSON
-  tool_trace : JSON
-  references : JSON
+hide empty members
+hide circle
+package "Données transactionnelles" {
+  class ClientBancaire {
+    - nom : str
+    - email : str
+    - telephone : str
+  }
+  class Account {
+    - id : str {id}
+    - kind : {customer, merchant}
+    - first_step : int
+    - last_step : int
+  }
+  class Transaction {
+    - tx_ref : str {unique}
+    - step : int
+    - occurred_at : datetime
+    - type : TypeOperation
+    - amount : float
+    - oldbalance_org : float
+    - newbalance_orig : float
+    - oldbalance_dest : float
+    - newbalance_dest : float
+    - is_fraud : int [0..1]
+  }
+  class ImportJob {
+    - filename : str
+    - status : str
+    - rows_total : int
+    - rows_imported : int
+    - rows_rejected : int
+    - quality_report : JSON
+  }
 }
 
-User "1" -- "*" AuditLog : effectue >
-User "1" -- "*" ImportJob : lance >
-ImportJob "1" -- "*" Transaction : produit >
-Account "1" -- "*" Transaction : émet >
-Account "1" -- "*" Transaction : reçoit >
-Transaction "1" -- "0..1" RiskAssessment
-AnalysisRun "1" -- "*" RiskAssessment : calcule >
+package "Modèle IA et analyse" {
+  class ModeleIA {
+    - version : str
+    - algorithme : str
+    - variables : list
+    - seuil : float
+    - metriques : JSON
+    - actif : bool
+    --
+    + predict_proba(X) : ndarray
+    + anomaly_percentile(X) : ndarray
+    + contributions(X) : SHAP
+  }
+  class TrainingJob {
+    - status : str
+    - started_at : datetime
+    - finished_at : datetime
+  }
+  class AnalysisRun {
+    - status : str
+    - started_at : datetime
+    - as_of_step : int
+    - params : JSON
+    - stats : JSON
+  }
+  class RiskAssessment {
+    - ml_probability : float
+    - graph_score : float
+    - temporal_score : float
+    - anomaly_score : float
+    - risk_score : float
+    - risk_level : NiveauRisque
+    - reasons : JSON
+    - contributions : JSON
+    .. score ..
+    risque = 100 × [1 − Π (1 − w·indicateur)]
+  }
+  class AppSetting {
+    - key : str {id}
+    - value : JSON
+    - updated_at : datetime
+  }
+  class PatternDetection {
+    - pattern_type : str
+    - category : CategorieMotif
+    - main_account : str
+    - tx_count : int
+    - step_start : int
+    - step_end : int
+    - severity : float
+  }
+}
+
+
+enum TypeOperation <<enumeration>> {
+  CASH_IN
+  CASH_OUT
+  DEBIT
+  PAYMENT
+  TRANSFER
+}
+enum NiveauRisque <<enumeration>> {
+  low
+  medium
+  high
+}
+enum CategorieMotif <<enumeration>> {
+  graph
+  temporal
+}
+
+Administrateur "1" -- "*" ImportJob : lance >
+Administrateur "1" -- "*" AnalysisRun : déclenche >
+Administrateur "1" -- "*" TrainingJob : déclenche >
+Administrateur "1" -- "*" AppSetting : configure >
+AnalysisRun "*" ..> AppSetting : utilise >
+TrainingJob "1" -- "0..1" ModeleIA : produit >
+ModeleIA "1" -- "*" AnalysisRun : utilisé par >
+ModeleIA "1" -- "*" RiskAssessment : calcule >
+
+ClientBancaire "1" -- "1..*" Account : titulaire de >
+ImportJob "0..1" -- "*" Transaction : a importé >
+Account "1" -- "*" Transaction : émetteur <
+Account "1" -- "*" Transaction : bénéficiaire <
+Transaction "1" *-- "0..1" RiskAssessment : évaluée par >
+AnalysisRun "1" -- "*" RiskAssessment : produit >
 AnalysisRun "1" -- "*" PatternDetection : détecte >
-PatternDetection "*" -- "*" Transaction : implique >
-PatternDetection "*" -- "*" Account : implique >
-Alert "*" -- "*" Transaction : principales / liées >
-Alert "*" -- "*" Account
+PatternDetection "*" -- "1..*" Transaction : implique >
+
+package "Utilisateurs et rôles" {
+  abstract class User {
+    - id : int
+    - username : str {unique}
+    - full_name : str
+    - email : str [0..1]
+    - hashed_password : str
+    - is_active : bool
+    - last_login_at : datetime [0..1]
+    --
+    + has_permission(perm : str) : bool
+  }
+  class Administrateur {
+    + gerer_utilisateurs()
+    + importer(fichier : CSV)
+    + lancer_analyse()
+    + activer_modele(version : str)
+    + configurer(parametres)
+  }
+  class Analyste {
+    + traiter_alerte(alerte, statut, justification)
+    + ajouter_observation(alerte, texte)
+    + notifier_client(alerte)
+    + interroger_assistant(question)
+  }
+  class AuditLog {
+    - created_at : datetime
+    - action : str
+    - entity_type : str
+    - entity_id : str
+    - success : bool
+    - ip : str
+  }
+}
+
+package "Alertes et notifications" {
+  class Alert {
+    - alert_ref : str {unique}
+    - title : str
+    - risk_score : float
+    - risk_level : NiveauRisque
+    - reasons : JSON
+    - status : StatutAlerte
+    - total_amount : float
+    - created_at : datetime
+    --
+    + change_status(to, user, comment)
+    + add_comment(user, comment)
+  }
+  class AlertTransaction {
+    - role : {primary, related}
+  }
+  class AlertEvent {
+    - created_at : datetime
+    - event_type : {created, status_change,\n comment, notification}
+    - from_status : StatutAlerte
+    - to_status : StatutAlerte
+    - comment : str
+  }
+  class Notification {
+    - channel : Canal
+    - recipient : str
+    - subject : str
+    - body : str
+    - status : {sent, failed}
+    - sent_at : datetime
+  }
+}
+
+
+
+package "Assistant conversationnel" {
+  class Conversation {
+    - title : str
+    - created_at : datetime
+  }
+  class ChatMessage {
+    - role : {user, assistant}
+    - content : str
+    - tool_trace : JSON
+    - references : JSON
+    - mode : {claude, offline}
+  }
+}
+
+
+enum StatutAlerte <<enumeration>> {
+  new
+  in_progress
+  confirmed
+  rejected
+  closed
+}
+enum Canal <<enumeration>> {
+  email
+  sms
+}
+
+User <|-- Administrateur
+User <|-- Analyste
+User "1" -- "*" AuditLog : effectue >
+
+ModeleIA "1" -- "*" Alert : détecte >
+Analyste "0..1" -- "*" Alert : traite >
+Alert "*" -- "1..*" ClientBancaire : concerne >
+Alert "1" *-- "1..*" AlertTransaction : regroupe >
+AlertTransaction "*" -- "1" Transaction : désigne >
 Alert "*" -- "*" PatternDetection : motivée par >
-Alert "1" *-- "*" AlertEvent : historique
-Alert "1" -- "*" Notification
-User "0..1" -- "*" Alert : assignée à <
-User "1" -- "*" Conversation
-Conversation "1" *-- "*" ChatMessage
+Alert "1" *-- "*" AlertEvent : historique >
+Alert "1" -- "*" Notification : déclenche >
+Notification "*" -- "1" ClientBancaire : destinataire >
+Analyste "0..1" -- "*" Notification : envoie (manuellement) >
+
+Analyste "1" *-- "*" Conversation : possède >
+Conversation "1" *-- "*" ChatMessage : contient >
+
+note bottom of ClientBancaire
+  Destinataire externe, sans accès
+  à la plateforme ; coordonnées fictives.
+end note
 @enduml

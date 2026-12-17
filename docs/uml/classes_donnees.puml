@@ -1,0 +1,133 @@
+@startuml classes_donnees
+!include _theme.iuml
+!pragma layout smetana
+title Modèle du domaine — données transactionnelles, modèle IA et analyse
+
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+package "Données transactionnelles" {
+  class ClientBancaire {
+    - nom : str
+    - email : str
+    - telephone : str
+  }
+  class Account {
+    - id : str {id}
+    - kind : {customer, merchant}
+    - first_step : int
+    - last_step : int
+  }
+  class Transaction {
+    - tx_ref : str {unique}
+    - step : int
+    - occurred_at : datetime
+    - type : TypeOperation
+    - amount : float
+    - oldbalance_org : float
+    - newbalance_orig : float
+    - oldbalance_dest : float
+    - newbalance_dest : float
+    - is_fraud : int [0..1]
+  }
+  class ImportJob {
+    - filename : str
+    - status : str
+    - rows_total : int
+    - rows_imported : int
+    - rows_rejected : int
+    - quality_report : JSON
+  }
+}
+
+package "Modèle IA et analyse" {
+  class ModeleIA {
+    - version : str
+    - algorithme : str
+    - variables : list
+    - seuil : float
+    - metriques : JSON
+    - actif : bool
+    --
+    + predict_proba(X) : ndarray
+    + anomaly_percentile(X) : ndarray
+    + contributions(X) : SHAP
+  }
+  class TrainingJob {
+    - status : str
+    - started_at : datetime
+    - finished_at : datetime
+  }
+  class AnalysisRun {
+    - status : str
+    - started_at : datetime
+    - as_of_step : int
+    - params : JSON
+    - stats : JSON
+  }
+  class RiskAssessment {
+    - ml_probability : float
+    - graph_score : float
+    - temporal_score : float
+    - anomaly_score : float
+    - risk_score : float
+    - risk_level : NiveauRisque
+    - reasons : JSON
+    - contributions : JSON
+    .. score ..
+    risque = 100 × [1 − Π (1 − w·indicateur)]
+  }
+  class AppSetting {
+    - key : str {id}
+    - value : JSON
+    - updated_at : datetime
+  }
+  class PatternDetection {
+    - pattern_type : str
+    - category : CategorieMotif
+    - main_account : str
+    - tx_count : int
+    - step_start : int
+    - step_end : int
+    - severity : float
+  }
+}
+
+class Administrateur
+
+enum TypeOperation <<enumeration>> {
+  CASH_IN
+  CASH_OUT
+  DEBIT
+  PAYMENT
+  TRANSFER
+}
+enum NiveauRisque <<enumeration>> {
+  low
+  medium
+  high
+}
+enum CategorieMotif <<enumeration>> {
+  graph
+  temporal
+}
+
+Administrateur "1" -- "*" ImportJob : lance >
+Administrateur "1" -- "*" AnalysisRun : déclenche >
+Administrateur "1" -- "*" TrainingJob : déclenche >
+Administrateur "1" -- "*" AppSetting : configure >
+AnalysisRun "*" ..> AppSetting : utilise >
+TrainingJob "1" -- "0..1" ModeleIA : produit >
+ModeleIA "1" -- "*" AnalysisRun : utilisé par >
+ModeleIA "1" -- "*" RiskAssessment : calcule >
+
+ClientBancaire "1" -- "1..*" Account : titulaire de >
+ImportJob "0..1" -- "*" Transaction : a importé >
+Account "1" -- "*" Transaction : émetteur <
+Account "1" -- "*" Transaction : bénéficiaire <
+Transaction "1" *-- "0..1" RiskAssessment : évaluée par >
+AnalysisRun "1" -- "*" RiskAssessment : produit >
+AnalysisRun "1" -- "*" PatternDetection : détecte >
+PatternDetection "*" -- "1..*" Transaction : implique >
+@enduml

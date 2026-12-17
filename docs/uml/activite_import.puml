@@ -1,0 +1,45 @@
+@startuml activite_import
+!include _theme.iuml
+title Activité — import et contrôle qualité d'un fichier
+
+|Administrateur|
+start
+:Choisir un fichier CSV\n(cocher « analyser après import »);
+:Envoyer le fichier;
+
+|Système|
+if (Fichier .csv d'au plus 1 Go ?) then (non)
+  :Refuser l'envoi (415 / 413);
+  |Administrateur|
+  :Lire le message d'erreur;
+  stop
+else (oui)
+  |Système|
+endif
+|Système|
+:Créer l'ImportJob (pending)\net lancer la tâche de fond;
+
+if (Fichier lisible et colonnes\nobligatoires présentes ?) then (non)
+  :ImportJob = rejected\n(rapport qualité);
+  stop
+else (oui)
+endif
+:Valider chaque ligne\n(types, montants, identifiants,\ndoublons, cohérence des soldes);
+if (Aucune ligne valide ou plus de\n50 % de lignes invalides ?) then (oui)
+  :ImportJob = rejected\n(rapport qualité détaillé);
+  stop
+else (non)
+endif
+:Créer les comptes manquants\n(coordonnées fictives);
+:Insérer les opérations valides;
+:ImportJob = completed\n(lignes importées / rejetées);
+
+if (« Analyser après import » coché ?) then (oui)
+  :Lancer l'analyse complète\n(diagramme suivant);
+else (non)
+endif
+
+|Administrateur|
+:Consulter le rapport qualité;
+stop
+@enduml

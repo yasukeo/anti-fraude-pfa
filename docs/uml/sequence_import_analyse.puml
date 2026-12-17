@@ -1,0 +1,84 @@
+@startuml sequence_import_analyse
+!include _theme.iuml
+title Séquence — import d'un fichier CSV puis analyse complète
+autonumber "<b>00"
+hide footbox
+
+actor "Administrateur" as Admin
+participant "Interface" as UI
+participant "API\n/imports" as API
+participant "JobRunner\n(tâche de fond)" as Job
+participant "Importer" as Imp
+participant "AnalysisPipeline" as Pipe
+participant "FeatureBuilder" as FE
+participant "FraudModel\n(modèle actif)" as ML
+participant "Détecteurs\n(graphe + temporel)" as PD
+participant "RiskScorer" as RS
+participant "AlertService" as AS
+participant "NotificationService" as NS
+database "Base" as DB
+
+Admin -> UI : choisit le fichier, coche « analyser après import »
+UI -> API : POST /api/imports (multipart, JWT)
+API -> API : require(« data:import »)
+alt extension autre que .csv
+  API -> DB : INSERT AuditLog (« import_rejected »)
+  API --> UI : 415 « Seuls les fichiers CSV sont acceptés »
+else fichier > 1 Go
+  API --> UI : 413 « Fichier trop volumineux »
+else
+  API -> DB : INSERT ImportJob (status = pending)
+  API -> DB : INSERT AuditLog (« import_started »)
+  API ->> Job : import_job(job_id, analyze_after = vrai)
+  API --> UI : 202 ImportJob
+end
+
+group Tâche de fond — import
+  Job -> Imp : run_import(job)
+  Imp -> Imp : read_csv_file() : colonnes obligatoires ?
+  Imp -> Imp : validate() : types, montants, identifiants,\ndoublons, cohérence des soldes
+  alt plus de 50 % de lignes invalides ou fichier illisible
+    Imp -> DB : ImportJob.status = rejected + rapport qualité
+  else
+    Imp -> DB : INSERT Account (coordonnées fictives) + Transaction
+    Imp -> DB : ImportJob.status = completed + rapport qualité
+  end
+end
+
+group Tâche de fond — analyse complète [si import terminé et « analyser après import »]
+  Job -> DB : INSERT AnalysisRun (running)
+  Job -> Pipe : run_analysis(run, notify = vrai)
+  Pipe -> DB : load_transactions()
+  Pipe -> FE : build_features(tx)
+  FE --> Pipe : 41 variables causales\n(uniquement les pas antérieurs)
+  Pipe -> ML : predict_proba(X), anomaly_percentile(X)
+  ML --> Pipe : probabilités p, rangs d'anomalie
+  par
+    Pipe -> PD : motifs de graphe\n(concentration, redistribution, cycles, chaînes…)
+  else
+    Pipe -> PD : motifs temporels\n(pics, rafales, changement de comportement)
+  end
+  PD --> Pipe : détections (sévérité 0-1)
+  Pipe -> DB : INSERT PatternDetection + liens
+  Pipe -> RS : combine(m, g, t, a) ; risk_level()
+  RS --> Pipe : score 0-100 et niveau
+  Pipe -> ML : contributions SHAP (opérations non faibles)
+  Pipe -> RS : build_reasons()
+  Pipe -> DB : INSERT RiskAssessment (motifs, contributions)
+  Pipe -> AS : group_transactions() (union-find par motif)
+  loop pour chaque groupe d'opérations à risque élevé
+    AS -> DB : INSERT Alert + liens + AlertEvent « créée »
+    Pipe -> NS : notify_alert(alerte)
+    opt notifications activées et score >= seuil
+      NS -> NS : compose() message prudent
+      NS -> DB : INSERT Notification (courriel, SMS)
+      NS -> DB : AlertEvent « notification »
+    end
+  end
+  Pipe -> DB : AnalysisRun.status = completed + statistiques
+end
+
+UI -> API : GET /api/imports/{id} (interrogation périodique)
+API --> UI : statut, rapport qualité
+UI --> Admin : import terminé, alertes disponibles
+@enduml

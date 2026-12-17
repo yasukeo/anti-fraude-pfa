@@ -1,0 +1,45 @@
+@startuml sequence_analyse
+!include _theme.iuml
+title Séquence — analyse complète et génération des alertes
+autonumber "<b>00"
+hide footbox
+
+participant "JobRunner" as Job
+participant "Analysis\nPipeline" as Pipe
+participant "Feature\nBuilder" as FE
+participant "FraudModel\n(actif)" as ML
+participant "Détecteurs\nde motifs" as PD
+participant "RiskScorer" as RS
+participant "AlertService" as AS
+participant "Notification\nService" as NS
+database "Base" as DB
+
+Job -> DB : INSERT AnalysisRun (running)
+Job -> Pipe : run_analysis(run, notify)
+Pipe -> DB : load_transactions()
+Pipe -> FE : build_features(tx)
+FE --> Pipe : 41 variables causales
+Pipe -> ML : predict_proba(X),\nanomaly_percentile(X)
+ML --> Pipe : probabilités p, rangs a
+par
+  Pipe -> PD : motifs de graphe
+else
+  Pipe -> PD : motifs temporels
+end
+PD --> Pipe : détections (sévérité 0-1)
+Pipe -> DB : INSERT PatternDetection
+Pipe -> RS : combine(m, g, t, a) ; risk_level()
+RS --> Pipe : score 0-100, niveau
+Pipe -> ML : contributions SHAP
+Pipe -> RS : build_reasons()
+Pipe -> DB : INSERT RiskAssessment
+Pipe -> AS : group_transactions()\n(union-find par motif)
+loop chaque groupe à risque élevé
+  AS -> DB : INSERT Alert + AlertEvent « créée »
+  Pipe -> NS : notify_alert(alerte)
+  opt notifications activées et score >= seuil
+    NS -> DB : INSERT Notification (courriel, SMS)\n+ AlertEvent « notification »
+  end
+end
+Pipe -> DB : AnalysisRun = completed + statistiques
+@enduml

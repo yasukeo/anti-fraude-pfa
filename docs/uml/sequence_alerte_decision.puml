@@ -1,0 +1,33 @@
+@startuml sequence_alerte_decision
+!include _theme.iuml
+title Séquence — traitement d'une alerte (2/2) : décision et clôture
+autonumber "<b>00"
+hide footbox
+
+actor "Analyste" as A
+participant "Interface" as UI
+participant "API\n/alerts" as API
+participant "AlertService" as AS
+database "Base" as DB
+
+A -> UI : justification +\n« Confirmer » ou « Rejeter »
+UI -> API : POST /alerts/{ref}/status\n{confirmed | rejected, comment}
+API -> API : require(« alerts:update »)
+API -> AS : change_status()
+AS -> AS : transition autorisée ?\njustification présente ?
+alt justification vide ou transition interdite
+  AS --> API : WorkflowError
+  API --> UI : 422 message explicite
+  UI --> A : « Une justification est obligatoire… »
+else
+  AS -> DB : UPDATE statut + INSERT AlertEvent
+  API -> DB : INSERT AuditLog
+  API --> UI : alerte confirmée / rejetée
+end
+
+A -> UI : « Clôturer »
+UI -> API : POST /alerts/{ref}/status {closed}
+API -> AS : change_status()
+AS -> DB : statut = closed + AlertEvent
+API --> UI : alerte clôturée (réouverture possible)
+@enduml

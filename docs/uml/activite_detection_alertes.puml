@@ -1,48 +1,79 @@
 @startuml activite_detection_alertes
-title Activité — détection et gestion des alertes
+!include _theme.iuml
+title Activité — de l'import d'un fichier à la création des alertes
+
+|Administrateur|
 start
-partition "Administrateur" {
-  :Importer un fichier CSV;
-  if (Colonnes obligatoires présentes ?) then (non)
-    :Rejeter le fichier\n(rapport qualité);
+:Choisir un fichier CSV\n(cocher « analyser après import »);
+:Envoyer le fichier;
+
+|Système|
+if (Fichier .csv d'au plus 1 Go ?) then (non)
+  :Refuser l'envoi (415 / 413)\njournal « import_rejected »;
+  |Administrateur|
+  :Lire le message d'erreur;
+  stop
+else (oui)
+  |Système|
+endif
+|Système|
+:Créer l'ImportJob (pending)\net lancer la tâche de fond;
+note right
+  L'interface interroge
+  périodiquement le statut
+  de l'import.
+end note
+
+partition "Import et contrôle qualité" {
+  if (Fichier lisible et colonnes obligatoires présentes ?) then (non)
+    :ImportJob = rejected\n(rapport qualité);
     stop
+  else (oui)
   endif
-  :Valider les lignes\n(types, montants, identifiants, doublons);
-  if (Plus de 50 % de lignes invalides ?) then (oui)
-    :Rejeter le fichier;
+  :Valider chaque ligne\n(types, montants, identifiants,\ndoublons, cohérence des soldes);
+  if (Aucune ligne valide ou plus de 50 %\nde lignes invalides ?) then (oui)
+    :ImportJob = rejected\n(rapport qualité détaillé);
     stop
-  endif
-  :Insérer les transactions valides;
-}
-partition "Analyse (système)" {
-  :Calculer les variables causales\n(transactionnelles, temporelles, relationnelles);
-  :Prédire avec le modèle actif\n(probabilité, SHAP, anomalie);
-  fork
-    :Détecter les motifs de graphe;
-  fork again
-    :Détecter les motifs temporels;
-  end fork
-  :Combiner les indicateurs : score 0-100\net niveau (faible / modéré / élevé);
-  if (Niveau élevé ?) then (oui)
-    :Regrouper les opérations partageant un motif;
-    :Créer l'alerte (statut « nouvelle »);
-    if (Score au-dessus du seuil de notification ?) then (oui)
-      :Notifier le client\n(message prudent, canal simulé);
-    endif
-  endif
-}
-partition "Analyste" {
-  :Consulter l'alerte\n(motifs, opérations, graphe, assistant);
-  :Prendre en charge (« en cours d'analyse »);
-  repeat
-    :Investiguer, ajouter des observations;
-  repeat while (Décision prise ?) is (non)
-  if (Fraude avérée après vérification ?) then (oui)
-    :Confirmer (justification obligatoire);
   else (non)
-    :Rejeter (justification obligatoire);
   endif
-  :Clôturer l'alerte;
+  :Créer les comptes manquants\n(coordonnées fictives);
+  :Insérer les opérations valides;
+  :ImportJob = completed\n(lignes importées / rejetées);
 }
+
+if (« Analyser après import » coché ?) then (non)
+  stop
+else (oui)
+endif
+
+partition "Analyse complète" {
+  :Créer l'AnalysisRun (running);
+  :Charger les opérations;
+  :Calculer les variables causales\n(transactionnelles, temporelles, relationnelles —\nuniquement les pas antérieurs);
+  :Modèle actif : probabilité de fraude p\net rang d'anomalie a;
+  fork
+    :Motifs de graphe\n(concentration, redistribution,\ncycles, chaînes de transit);
+  fork again
+    :Motifs temporels\n(pics, rafales,\nchangement de comportement);
+  end fork
+  :Enregistrer les motifs détectés (PatternDetection);
+  :Combiner les indicateurs (OU bruité)\nscore 0-100 et niveau faible / modéré / élevé;
+  :Contributions SHAP et motifs de signalement\n(opérations non faibles);
+  :Enregistrer les évaluations (RiskAssessment);
+  :Regrouper les opérations à risque élevé\npartageant un motif (union-find);
+  while (Reste-t-il un groupe à traiter ?) is (oui)
+    :Créer l'alerte (statut « nouvelle »)\n+ événement « créée »;
+    if (Notifications activées et\nscore ≥ seuil de notification ?) then (oui)
+      :Composer un message prudent;
+      :Envoyer courriel / SMS aux comptes clients\n(canal simulé, destinataires plafonnés);
+      :Événement « notification » sur l'alerte;
+    else (non)
+    endif
+  endwhile (non)
+  :AnalysisRun = completed (statistiques);
+}
+
+|Analyste|
+:Alertes disponibles dans la file de traitement;
 stop
 @enduml

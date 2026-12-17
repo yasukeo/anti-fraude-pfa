@@ -1,0 +1,64 @@
+@startuml activite_traitement_alerte
+!include _theme.iuml
+title Activité — traitement d'une alerte par l'analyste
+
+|Analyste|
+start
+:Ouvrir la file des alertes\n(filtres statut, niveau, motif);
+:Ouvrir le détail d'une alerte;
+:Lire le score, sa décomposition\net « Pourquoi cette alerte ? »;
+
+if (Alerte « nouvelle » ?) then (oui)
+  :Prendre en charge;
+  |Système|
+  :Statut = en cours d'analyse\nalerte assignée à l'analyste;
+  :Événement + journal d'audit;
+  |Analyste|
+else (non)
+endif
+
+repeat
+  fork
+    :Examiner les opérations\net les comptes liés;
+  fork again
+    :Explorer le graphe autour\ndes comptes (voisinage, motifs);
+  fork again
+    :Interroger l'assistant\n(réponse sourcée, lecture seule);
+  end fork
+  :Ajouter une observation;
+  |Système|
+  :Événement « commentaire »;
+  |Analyste|
+  if (Prévenir le client maintenant ?) then (oui)
+    |Système|
+    :Notification prudente forcée\n(courriel / SMS simulés);
+    |Analyste|
+  else (non)
+  endif
+repeat while (Éléments suffisants pour décider ?) is (non) not (oui)
+
+repeat
+  :Rédiger la justification;
+  if (Décision ?) then (fraude avérée)
+    :Confirmer l'alerte;
+  else (fausse alerte)
+    :Rejeter l'alerte;
+  endif
+  |Système|
+  :Vérifier la transition\net la justification;
+  backward :Refuser (422)\nmessage explicite;
+repeat while (Justification vide ou\ntransition interdite ?) is (oui) not (non)
+
+:Enregistrer le statut,\nl'événement et l'audit;
+
+|Analyste|
+:Clôturer l'alerte;
+|Système|
+:Statut = clôturée;
+note right
+  Une alerte clôturée, confirmée
+  ou rejetée peut être rouverte
+  (retour « en cours d'analyse »).
+end note
+stop
+@enduml

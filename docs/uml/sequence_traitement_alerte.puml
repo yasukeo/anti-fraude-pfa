@@ -1,0 +1,70 @@
+@startuml sequence_traitement_alerte
+!include _theme.iuml
+title Séquence — traitement d'une alerte par l'analyste
+autonumber "<b>00"
+hide footbox
+
+actor "Analyste" as A
+participant "Interface\n(détail d'alerte)" as UI
+participant "API\n/alerts" as API
+participant "Security" as Sec
+participant "AlertService" as AS
+participant "NotificationService" as NS
+database "Base" as DB
+actor "Client bancaire" as C
+
+A -> UI : ouvre ALT-xxxxxx
+UI -> API : GET /api/alerts/{ref}
+API -> Sec : require(« alerts:read »)
+API -> DB : alerte, opérations, comptes, motifs,\nhistorique, notifications
+API --> UI : détail de l'alerte
+UI --> A : score, « Pourquoi cette alerte ? », décision, historique
+
+== Prise en charge ==
+A -> UI : « Prendre en charge »
+UI -> API : POST /alerts/{ref}/status {in_progress}
+API -> Sec : require(« alerts:update »)
+API -> AS : change_status(alerte, in_progress, user, comment)
+AS -> AS : transition autorisée ? (new → in_progress)
+AS -> DB : status = in_progress, assigned_to = analyste
+AS -> DB : INSERT AlertEvent (status_change)
+API -> DB : INSERT AuditLog
+API --> UI : alerte mise à jour
+
+== Investigation ==
+loop observations
+  A -> UI : saisit une observation
+  UI -> API : POST /alerts/{ref}/comments
+  API -> AS : add_comment()
+  AS -> DB : INSERT AlertEvent (comment)
+  API --> UI : historique mis à jour
+end
+opt notification manuelle du client
+  A -> UI : « Notifier le client »
+  UI -> API : POST /alerts/{ref}/notify
+  API -> NS : notify_alert(force = vrai)
+  NS -> DB : INSERT Notification + AlertEvent
+  NS -->> C : courriel / SMS prudent (canal simulé)
+end
+
+== Décision ==
+A -> UI : justification + « Confirmer » ou « Rejeter »
+UI -> API : POST /alerts/{ref}/status {confirmed | rejected, comment}
+API -> AS : change_status()
+alt justification vide ou transition interdite
+  AS --> API : WorkflowError
+  API --> UI : 422 message explicite
+  UI --> A : « Une justification est obligatoire… »
+else
+  AS -> DB : UPDATE status + INSERT AlertEvent
+  API -> DB : INSERT AuditLog
+  API --> UI : alerte confirmée / rejetée
+end
+
+== Clôture ==
+A -> UI : « Clôturer »
+UI -> API : POST /alerts/{ref}/status {closed}
+API -> AS : change_status()
+AS -> DB : status = closed + AlertEvent
+API --> UI : alerte clôturée (réouverture possible)
+@enduml

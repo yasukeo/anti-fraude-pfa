@@ -1,0 +1,38 @@
+@startuml activite_analyse
+!include _theme.iuml
+title Activité — analyse complète et génération des alertes
+
+|Système|
+start
+note right
+  Déclenchée après un import
+  ou par l'administrateur.
+end note
+:Créer l'AnalysisRun (running);
+:Charger les opérations;
+:Calculer les variables causales\n(transactionnelles, temporelles,\nrelationnelles — pas antérieurs uniquement);
+:Modèle actif : probabilité de fraude p\net rang d'anomalie a;
+fork
+  :Motifs de graphe\n(concentration, redistribution,\ncycles, chaînes de transit);
+fork again
+  :Motifs temporels\n(pics, rafales,\nchangement de comportement);
+end fork
+:Enregistrer les motifs détectés;
+:Combiner les indicateurs (OU bruité)\nscore 0-100 et niveau;
+:Contributions SHAP et motifs\nde signalement;
+:Enregistrer les évaluations;
+:Regrouper les opérations à risque élevé\npartageant un motif (union-find);
+while (Reste-t-il un groupe à traiter ?) is (oui)
+  :Créer l'alerte (« nouvelle »)\n+ événement « créée »;
+  if (Notifications activées et\nscore ≥ seuil ?) then (oui)
+    :Envoyer courriel / SMS prudent\n(canal simulé, comptes clients);
+    :Événement « notification »;
+  else (non)
+  endif
+endwhile (non)
+:AnalysisRun = completed (statistiques);
+
+|Analyste|
+:Alertes disponibles dans\nla file de traitement;
+stop
+@enduml

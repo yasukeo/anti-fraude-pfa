@@ -1,0 +1,43 @@
+@startuml sequence_alerte_investigation
+!include _theme.iuml
+title Séquence — traitement d'une alerte (1/2) : prise en charge et investigation
+autonumber "<b>00"
+hide footbox
+
+actor "Analyste" as A
+participant "Interface" as UI
+participant "API\n/alerts" as API
+participant "AlertService" as AS
+participant "Notification\nService" as NS
+database "Base" as DB
+actor "Client\nbancaire" as C
+
+A -> UI : ouvre ALT-xxxxxx
+UI -> API : GET /api/alerts/{ref}
+API -> API : require(« alerts:read »)
+API -> DB : alerte, opérations, comptes,\nmotifs, historique
+API --> UI : détail de l'alerte
+UI --> A : score, « Pourquoi cette alerte ? »
+
+A -> UI : « Prendre en charge »
+UI -> API : POST /alerts/{ref}/status {in_progress}
+API -> API : require(« alerts:update »)
+API -> AS : change_status(in_progress)
+AS -> DB : statut + assignation à l'analyste\n+ AlertEvent
+API -> DB : INSERT AuditLog
+API --> UI : alerte mise à jour
+
+loop observations
+  A -> UI : saisit une observation
+  UI -> API : POST /alerts/{ref}/comments
+  API -> AS : add_comment()
+  AS -> DB : INSERT AlertEvent (comment)
+end
+opt notification manuelle
+  A -> UI : « Notifier le client »
+  UI -> API : POST /alerts/{ref}/notify
+  API -> NS : notify_alert(force = vrai)
+  NS -> DB : INSERT Notification + AlertEvent
+  NS -->> C : courriel / SMS prudent (simulé)
+end
+@enduml

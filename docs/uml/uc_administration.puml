@@ -1,0 +1,37 @@
+@startuml uc_administration
+!include _theme.iuml
+!pragma layout smetana
+title Cas d'utilisation — administration
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Administrateur" as AD
+actor "Client bancaire" as CB <<externe>>
+
+rectangle "Plateforme Anti-Fraude" {
+  package "Administration" {
+    usecase "Gérer les utilisateurs\net les rôles" as UC_USERS
+    usecase "Importer des transactions (CSV)" as UC_IMPORT
+    usecase "Contrôler la qualité\ndes données" as UC_QUALITY
+    usecase "Lancer une analyse complète" as UC_RUN
+    usecase "Générer les alertes" as UC_GEN
+    usecase "Entraîner, comparer et\nactiver un modèle IA" as UC_MODEL
+    usecase "Configurer les paramètres\n(pondérations, seuils, détecteurs)" as UC_SETTINGS
+    usecase "Consulter le journal d'audit" as UC_AUDIT
+  }
+  usecase "Notifier le client" as UC_NOTIFY
+}
+
+AD --> UC_USERS
+AD --> UC_IMPORT
+AD --> UC_RUN
+AD --> UC_MODEL
+AD --> UC_SETTINGS
+AD --> UC_AUDIT
+UC_IMPORT ..> UC_QUALITY : <<include>>
+UC_IMPORT <. UC_RUN : <<extend>>\n(analyse après import)
+UC_RUN ..> UC_GEN : <<include>>
+UC_GEN <.. UC_NOTIFY : <<extend>>\n(score >= seuil)
+UC_NOTIFY --> CB
+@enduml

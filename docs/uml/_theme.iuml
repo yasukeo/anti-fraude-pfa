@@ -1,0 +1,117 @@
+' Thème commun des diagrammes Anti-Fraude (palette « Calm Ops » de l'interface).
+' Inclus par chaque diagramme : !include _theme.iuml
+
+skinparam dpi 150
+skinparam shadowing false
+skinparam roundCorner 14
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam defaultFontColor #0B1220
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #344054
+skinparam ArrowFontColor #344054
+skinparam ArrowFontSize 11
+
+skinparam title {
+  FontSize 16
+  FontStyle bold
+  FontColor #0B1220
+}
+
+skinparam note {
+  BackgroundColor #FEF3E2
+  BorderColor #B45309
+  FontColor #0B1220
+  FontSize 11
+}
+
+skinparam actor {
+  BorderColor #4F46E5
+  BackgroundColor #EEF0FF
+  FontColor #0B1220
+}
+
+skinparam usecase {
+  BackgroundColor #EEF0FF
+  BorderColor #4F46E5
+  FontColor #0B1220
+}
+
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #A5B4FC
+  FontColor #3730A3
+  FontStyle bold
+}
+
+skinparam package {
+  BackgroundColor #FAFBFC
+  BorderColor #C7CBFF
+  FontColor #3730A3
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #4F46E5
+  HeaderBackgroundColor #EEF0FF
+  FontColor #0B1220
+  AttributeFontColor #344054
+  StereotypeFontColor #5D6679
+}
+
+skinparam enum {
+  BackgroundColor #F4F5F8
+  BorderColor #5D6679
+  HeaderBackgroundColor #E6E8EE
+}
+
+skinparam sequence {
+  LifeLineBorderColor #A5B4FC
+  LifeLineBackgroundColor #EEF0FF
+  ParticipantBackgroundColor #EEF0FF
+  ParticipantBorderColor #4F46E5
+  ParticipantFontColor #0B1220
+  ActorBackgroundColor #EEF0FF
+  ActorBorderColor #4F46E5
+  DatabaseBackgroundColor #F4F5F8
+  DatabaseBorderColor #5D6679
+  GroupBackgroundColor #F4F5F8
+  GroupBorderColor #A5B4FC
+  GroupHeaderFontColor #3730A3
+  DividerBackgroundColor #EEF0FF
+  DividerBorderColor #A5B4FC
+  BoxBackgroundColor #FAFBFC
+  BoxBorderColor #C7CBFF
+}
+
+skinparam activity {
+  BackgroundColor #EEF0FF
+  BorderColor #4F46E5
+  FontColor #0B1220
+  DiamondBackgroundColor #FEF3E2
+  DiamondBorderColor #B45309
+  StartColor #4F46E5
+  EndColor #4F46E5
+  BarColor #3730A3
+}
+
+skinparam partition {
+  BackgroundColor #FAFBFC
+  BorderColor #C7CBFF
+  FontColor #3730A3
+}
+
+skinparam swimlane {
+  BorderColor #C7CBFF
+  TitleFontColor #3730A3
+  TitleFontStyle bold
+}
+
+skinparam state {
+  BackgroundColor #EEF0FF
+  BorderColor #4F46E5
+  FontColor #0B1220
+  StartColor #4F46E5
+  EndColor #4F46E5
+}

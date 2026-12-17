@@ -1,54 +1,102 @@
 @startuml cas_utilisation
-title FraudGraph — Diagramme de cas d'utilisation
+!include _theme.iuml
+!pragma layout smetana
+title Anti-Fraude — Diagramme de cas d'utilisation
+
 left to right direction
 skinparam packageStyle rectangle
-skinparam actorStyle awesome
 
-actor "Administrateur" as Admin
-actor "Analyste" as Analyst
-actor "Client bancaire\n(destinataire externe)" as Client
-actor "Service Claude\n(API externe)" as Claude
+actor "Administrateur" as AD
+actor "Utilisateur\nauthentifié" as U
+actor "Analyste\nfraude" as A
+actor "API Claude" as CL <<système externe>>
+actor "Client bancaire" as CB <<externe>>
 
-rectangle "Plateforme FraudGraph" {
-  usecase "S'authentifier" as UC0
-  usecase "Gérer les utilisateurs et les rôles" as UC1
-  usecase "Configurer les paramètres\n(seuils, pondérations, notifications)" as UC2
-  usecase "Importer des transactions (CSV)" as UC3
-  usecase "Contrôler la qualité des données" as UC3b
-  usecase "Lancer une analyse complète" as UC4
-  usecase "Entraîner / activer un modèle" as UC5
-  usecase "Consulter le journal d'audit" as UC6
-  usecase "Consulter le tableau de bord" as UC7
-  usecase "Rechercher et consulter les transactions" as UC8
-  usecase "Soumettre une opération à la détection" as UC9
-  usecase "Explorer le graphe des comptes" as UC10
-  usecase "Analyser l'activité temporelle" as UC11
-  usecase "Traiter une alerte\n(statut, observation)" as UC12
-  usecase "Interroger l'assistant" as UC13
-  usecase "Notifier le client" as UC14
+AD -|> U
+U <|- A
+
+rectangle "Plateforme Anti-Fraude" {
+
+  package "Administration" {
+    usecase "Importer des transactions (CSV)" as UC_IMPORT
+    usecase "Contrôler la qualité\ndes données" as UC_QUALITY
+    usecase "Lancer une analyse complète" as UC_RUN
+    usecase "Générer les alertes" as UC_GEN
+    usecase "Entraîner, comparer et\nactiver un modèle IA" as UC_MODEL
+    usecase "Configurer les paramètres\n(pondérations, seuils, détecteurs)" as UC_SETTINGS
+    usecase "Gérer les utilisateurs\net les rôles" as UC_USERS
+    usecase "Consulter le journal d'audit" as UC_AUDIT
+  }
+
+  package "Consultation et investigation" {
+    usecase "Consulter le tableau de bord" as UC_DASH
+    usecase "Rechercher et consulter\nles transactions" as UC_TX
+    usecase "Consulter l'explication\nd'un score de risque" as UC_EXPLAIN
+    usecase "Explorer le graphe\ndes comptes" as UC_GRAPH
+    usecase "Analyser l'activité\ntemporelle" as UC_TEMP
+    usecase "Consulter les motifs détectés" as UC_PAT
+    usecase "Consulter les alertes" as UC_ALERTS
+    usecase "Soumettre une opération\nà la détection" as UC_SCORE
+    usecase "Consulter les notifications\nenvoyées" as UC_NOTIFS
+  }
+
+  package "Accès" {
+    usecase "S'authentifier" as UC_LOGIN
+    usecase "Se déconnecter" as UC_LOGOUT
+  }
+
+  package "Assistant conversationnel" {
+    usecase "Interroger l'assistant" as UC_ASK
+    usecase "Gérer ses conversations" as UC_CONV
+  }
+
+  package "Traitement des alertes" {
+    usecase "Traiter une alerte\n(changer de statut)" as UC_TREAT
+    usecase "Justifier la décision" as UC_JUSTIFY
+    usecase "Ajouter une observation" as UC_COMMENT
+    usecase "Notifier le client" as UC_NOTIFY
+  }
 }
 
-Admin --> UC0
-Analyst --> UC0
-Admin --> UC1
-Admin --> UC2
-Admin --> UC3
-UC3 ..> UC3b : <<include>>
-Admin --> UC4
-Admin --> UC5
-Admin --> UC6
-Admin --> UC7
-Admin --> UC8
-Admin --> UC10
-Analyst --> UC7
-Analyst --> UC8
-Analyst --> UC9
-Analyst --> UC10
-Analyst --> UC11
-Analyst --> UC12
-Analyst --> UC13
-UC13 --> Claude
-UC4 ..> UC14 : <<include>>
-UC12 ..> UC14 : <<extend>>
-UC14 --> Client
+' ---- analyste
+A --> UC_TREAT
+A --> UC_COMMENT
+A --> UC_NOTIFY
+A --> UC_ASK
+A --> UC_CONV
+UC_JUSTIFY .> UC_TREAT : <<extend>>\n(confirmer / rejeter)
+UC_ASK --> CL
+UC_NOTIFY --> CB
+
+' ---- tout utilisateur authentifié
+U --> UC_DASH
+U --> UC_TX
+U --> UC_GRAPH
+U --> UC_TEMP
+U --> UC_PAT
+U --> UC_ALERTS
+U --> UC_SCORE
+U --> UC_NOTIFS
+U --> UC_LOGIN
+U --> UC_LOGOUT
+UC_TX .> UC_EXPLAIN : <<include>>
+UC_SCORE .> UC_EXPLAIN : <<include>>
+
+' ---- administrateur
+AD --> UC_IMPORT
+AD --> UC_RUN
+AD --> UC_MODEL
+AD --> UC_SETTINGS
+AD --> UC_USERS
+AD --> UC_AUDIT
+UC_IMPORT ..> UC_QUALITY : <<include>>
+UC_IMPORT <. UC_RUN : <<extend>>\n(analyse après import)
+UC_RUN ..> UC_GEN : <<include>>
+UC_NOTIFY ..> UC_GEN : <<extend>>\n(score >= seuil)
+
+note top of U
+  Chaque cas exige une session valide (jeton JWT)
+  et la permission correspondante du rôle (RBAC).
+  Toute action sensible est tracée dans le journal d'audit.
+end note
 @enduml
