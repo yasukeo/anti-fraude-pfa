@@ -1,0 +1,29 @@
+% ---------------------------------------------------------------- abstract
+\chapter*{Abstract}
+\thispagestyle{plain}
+
+\begin{otherlanguage}{english}
+Banking fraud increasingly takes the form of coordinated behaviour: funds gathered on one account and
+quickly scattered, circular transfers, bursts of closely spaced operations. Each transaction may look
+legitimate on its own; it is their sequence across accounts and over time that reveals the risk.
+
+This end-of-year project presents \nomPlateforme{}, a web platform for detecting and tracking fraud that
+jointly exploits three dimensions of information: the attributes of each transaction, the relations between
+accounts modelled as a graph, and their chronological evolution. A LightGBM model, selected among eight
+approaches compared on a chronological split of the PaySim dataset, reaches 98.6\% precision and
+86.5\% recall (F1 = 92.2\%) on unseen data. Graph pattern detectors (fan-in, fan-out, cycles, chains)
+and temporal detectors (activity spikes, rapid successions, behaviour changes) complement the model, together with an
+anomaly indicator; these four indicators are combined into a documented risk score that drives alerts grouped by behaviour, a
+five-status review workflow and cautious customer notifications. All features are computed from strictly
+earlier operations to prevent information leakage.
+
+The study shows that the value of temporal and relational features depends on the structure of the data:
+negligible on PaySim, where almost every sending account appears only once, it is decisive on the IBM AML
+dataset, raising the area under the precision-recall curve from 0.021 to 0.633. Finally, a conversational
+assistant built on the Claude model queries the platform through read-only tools that enforce the user's
+permissions, cites its sources and never confirms a fraud.
+
+\medskip
+\noindent\textbf{Keywords:} fraud detection, machine learning, transaction graphs, temporal analysis,
+explainability, LightGBM, SHAP, conversational assistant, large language models.
+\end{otherlanguage}

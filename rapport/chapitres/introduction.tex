@@ -1,0 +1,70 @@
+% =====================================================================
+%  Introduction générale
+% =====================================================================
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{}
+
+\section*{Contexte}
+
+La généralisation des services bancaires en ligne, des applications de paiement mobile et des virements
+instantanés a multiplié le volume des opérations financières et réduit le délai dont disposent les banques
+pour réagir. Les fraudeurs tirent parti de cette rapidité : plutôt qu'une opération isolée et visiblement
+anormale, ils organisent des enchaînements de transferts entre plusieurs comptes, dont chacun prend
+l'apparence d'une opération ordinaire. Un compte qui reçoit en quelques heures des fonds de nombreuses
+sources avant de les redistribuer aussitôt, ou une série de virements qui finit par revenir à son point
+de départ, ne se révèlent qu'à la lumière des relations entre comptes et de leur chronologie.
+
+Les systèmes de détection fondés sur des règles fixes ou sur l'examen individuel des transactions
+peinent à saisir de tels comportements. L'intelligence artificielle permet d'apprendre les régularités
+des opérations frauduleuses, la théorie des graphes de représenter les flux entre comptes, et l'analyse
+temporelle de restituer l'ordre et le rythme des opérations. Les grands modèles de langage ouvrent enfin
+la possibilité de dialoguer en langage naturel avec les résultats de ces analyses, à condition de
+maîtriser leur tendance à produire des affirmations non fondées.
+
+\section*{Problématique}
+
+C'est dans ce contexte que s'inscrit notre projet de fin d'année, réalisé au sein de la filière
+Intelligence artificielle et science des données de l'EMSI à partir du cahier des charges proposé par \encadrant{}. Il répond à la question
+suivante : \emph{comment concevoir et développer une plateforme intelligente capable de détecter les
+transactions bancaires potentiellement frauduleuses, d'identifier des comportements suspects à partir de
+l'analyse temporelle des graphes transactionnels et de faciliter leur interprétation grâce à un
+assistant conversationnel fondé sur l'intelligence artificielle ?}
+
+Cette question en soulève plusieurs autres : la manière d'exploiter les données transactionnelles pour
+repérer les opérations à risque, de représenter les interactions entre comptes, d'intégrer leur
+évolution dans le temps, de mesurer ce que ces informations relationnelles et temporelles apportent
+réellement à la détection, de combiner plusieurs sources d'information en alertes interprétables et,
+enfin, de concevoir un assistant qui facilite l'investigation sans jamais inventer d'information.
+
+\section*{Objectifs et démarche}
+
+Notre objectif est de livrer une solution complète et pleinement fonctionnelle, qui va de
+l'exploitation des données jusqu'à la présentation interactive des résultats. La plateforme que nous
+avons développée, nommée \nomPlateforme{}, détecte les transactions suspectes à l'aide d'un modèle
+d'apprentissage automatique, recherche dans le graphe des comptes et dans leur chronologie des
+structures caractéristiques de la fraude, combine ces indicateurs en un score de risque explicable,
+regroupe les opérations liées en alertes que l'analyste traite selon un circuit de validation, notifie
+avec prudence les clients concernés et met à la disposition de l'analyste un assistant conversationnel
+qui ne s'appuie que sur les données réellement disponibles.
+
+Pour y parvenir, nous avons mené de front un travail de science des données, conduit selon une démarche
+itérative, et un travail de génie logiciel. Chaque choix de méthode a été comparé à des solutions de
+référence et évalué selon un protocole qui respecte la chronologie des opérations, afin que les
+performances annoncées soient celles que la plateforme obtiendrait sur des données nouvelles.
+
+\section*{Organisation du rapport}
+
+Le présent rapport s'organise en six chapitres. Le \cref{chap-contexte} présente le contexte du
+projet, sa problématique, ses objectifs et la démarche suivie. Le \cref{chap-etat-art} dresse un état
+de l'art des méthodes de détection de fraude, de l'analyse des graphes et des assistants
+conversationnels, puis positionne nos choix.
+
+Le \cref{chap-conception} décrit l'analyse des besoins et la conception de la plateforme à l'aide des
+diagrammes UML. Le \cref{chap-donnees-ia} expose l'étude des données, la construction des variables,
+la comparaison des modèles, l'analyse des graphes et du temps ainsi que le calcul du score de risque.
+
+Le \cref{chap-realisation} présente la réalisation de la plateforme : architecture logicielle,
+interfaces, assistant conversationnel et sécurité. Le \cref{chap-validation} rend compte des tests, de
+la validation des scénarios du cahier des charges et des limites observées. Une conclusion générale
+dresse enfin le bilan du travail réalisé et ouvre des perspectives.

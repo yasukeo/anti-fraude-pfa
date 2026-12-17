@@ -1,0 +1,55 @@
+% =====================================================================
+%  Rapport de PFA — Anti-Fraude
+%  Compilation : latexmk  (voir latexmkrc ; pdflatex + biber)
+% =====================================================================
+\documentclass[11pt,a4paper,oneside,openany]{report}
+
+\input{preambule}
+\input{config}
+
+\begin{document}
+
+% ---------------------------------------------------------------- pages liminaires
+\pagenumbering{roman}
+\input{pages/garde}
+\input{pages/dedicaces}
+\input{pages/remerciements}
+\input{pages/resume}
+\input{pages/abstract}
+
+\begingroup
+\setstretch{1.0}
+\tableofcontents
+\endgroup
+
+% listes des figures et des tableaux sur une même page
+\clearpage
+\begingroup
+\let\clearpage\relax
+\let\cleardoublepage\relax
+\listoffigures
+\vspace{0.6cm}
+\listoftables
+\endgroup
+
+\input{pages/abreviations}
+
+% ---------------------------------------------------------------- corps du rapport
+\clearpage
+\pagenumbering{arabic}
+\input{chapitres/introduction}
+\input{chapitres/ch1_contexte}
+\input{chapitres/ch2_etat_art}
+\input{chapitres/ch3_conception}
+\input{chapitres/ch4_donnees_ia}
+\input{chapitres/ch5_realisation}
+\input{chapitres/ch6_validation}
+\input{chapitres/conclusion}
+
+% ---------------------------------------------------------------- références
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliographie}
+\printbibliography[title={Bibliographie}]
+
+\end{document}

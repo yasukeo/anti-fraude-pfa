@@ -1,0 +1,58 @@
+% =====================================================================
+%  Annexe A — Installation et exécution
+% =====================================================================
+\chapter{Installation et exécution de la plateforme}
+\label{annexe-installation}
+
+\section{Prérequis}
+Python 3.12 ou supérieur et Node.js 20 ou supérieur. Les commandes ci-dessous sont données pour Windows.
+Sous Linux ou macOS, l'interpréteur se trouve dans \code{.venv/bin/python} au lieu de
+\code{.venv\textbackslash Scripts\textbackslash python}.
+
+\section{Installation et démarrage}
+\begin{lstlisting}[language=bash]
+# 1. Backend : environnement Python et dépendances
+cd backend
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+
+# 2. Données, modèle et base de démonstration
+.venv\Scripts\python -m scripts.setup_demo
+
+# 3. API (documentation interactive : http://localhost:8000/docs)
+.venv\Scripts\python -m uvicorn app.main:app --reload
+
+# 4. Interface, dans un second terminal (http://localhost:5173)
+cd ..\frontend
+npm install
+npm run dev
+\end{lstlisting}
+
+\section{Comptes de démonstration}
+\begin{table}[H]
+\centering
+\caption{Comptes créés par le script de démonstration}
+\label{tab-comptes-demo}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Profil} & \textbf{Identifiant} & \textbf{Mot de passe} & \textbf{Rôle} \\
+\midrule
+Analyste & \code{analyste} & \code{Analyste123!} & investigation, alertes, assistant \\
+Administrateur & \code{admin} & \code{Admin123!} & administration, imports, modèles \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Assistant conversationnel}
+Pour activer l'assistant fondé sur Claude, copier \fichier{backend/.env.example} en
+\fichier{backend/.env}, y renseigner la clé \code{ANTHROPIC\_API\_KEY}, puis redémarrer l'API. Sans clé,
+l'assistant fonctionne en mode hors ligne. Le fichier \fichier{.env} ne doit jamais être versionné.
+
+\section{Tests}
+\begin{lstlisting}[language=bash]
+cd backend
+.venv\Scripts\python -m pytest -q
+cd ..\frontend
+npm run build        # vérification TypeScript et build de production
+\end{lstlisting}

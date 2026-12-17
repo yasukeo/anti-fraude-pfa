@@ -1,0 +1,30 @@
+% ---------------------------------------------------------------- résumé
+\chapter*{Résumé}
+\thispagestyle{plain}
+
+La fraude bancaire se manifeste de plus en plus par des comportements coordonnés : des fonds concentrés
+sur un compte puis redistribués, des transferts circulaires, des rafales d'opérations rapprochées.
+Examinée isolément, chaque transaction peut paraître légitime ; c'est leur enchaînement entre comptes et
+dans le temps qui révèle le risque.
+
+Ce projet de fin d'année présente \nomPlateforme{}, une plateforme web de détection et de suivi des
+fraudes qui exploite conjointement trois dimensions de l'information : les caractéristiques de chaque
+transaction, les relations entre comptes représentées sous forme de graphe, et leur évolution
+chronologique. Un modèle LightGBM, choisi parmi huit approches comparées sur un découpage chronologique
+du jeu de données PaySim, atteint sur des données jamais vues une précision de 98,6\,\% pour un rappel de
+86,5\,\% (F1 = 92,2\,\%). Des détecteurs de motifs de graphe (concentration, redistribution, cycles,
+chaînes) et de motifs temporels (pics d'activité, transferts rapprochés, changements de comportement)
+complètent le modèle, ainsi qu'un indicateur d'atypicité ; ces quatre indicateurs sont combinés en un score de risque documenté, qui alimente
+des alertes regroupées par comportement, un circuit de traitement à cinq statuts et la notification
+prudente des clients concernés. Toutes les variables sont calculées sur les seules opérations
+antérieures, afin d'éviter toute fuite d'information.
+
+L'étude montre que l'apport des variables temporelles et relationnelles dépend de la structure des données :
+nul sur PaySim, où presque chaque compte émetteur n'apparaît qu'une fois, il est décisif sur le jeu IBM AML,
+où il fait passer l'aire sous la courbe précision-rappel de 0,021 à 0,633. Enfin, un assistant
+conversationnel fondé sur le modèle Claude interroge la plateforme au travers d'outils en lecture seule
+soumis aux droits de l'utilisateur, cite ses sources et ne confirme jamais une fraude.
+
+\medskip
+\noindent\textbf{Mots-clés :} détection de fraude, apprentissage automatique, graphes transactionnels,
+analyse temporelle, explicabilité, LightGBM, SHAP, assistant conversationnel, grands modèles de langage.

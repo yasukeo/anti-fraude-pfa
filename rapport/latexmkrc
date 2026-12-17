@@ -1,0 +1,5 @@
+# Compilation : latexmk  (pdflatex + biber, fichiers intermédiaires dans build/)
+$pdf_mode = 1;
+$out_dir = 'build';
+$pdflatex = 'pdflatex -interaction=nonstopmode -file-line-error -synctex=1 %O %S';
+$bibtex_use = 2;
