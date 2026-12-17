@@ -20,7 +20,7 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    app_name: str = "FraudGraph AI"
+    app_name: str = "Anti-Fraude"
     env: str = Field("dev", alias="FRAUD_ENV")
 
     storage_dir: Path = BACKEND_DIR / "storage"

@@ -54,13 +54,15 @@ def put_settings(section: str, values: dict, request: Request, db: Session = Dep
 
 
 @router.get("/notifications")
-def notifications(page: int = 1, page_size: int = Query(50, le=200), db: Session = Depends(get_db),
-                  _: User = Depends(require("notifications:read"))):
-    total = db.scalar(select(func.count(Notification.id)))
-    rows = db.scalars(select(Notification).order_by(Notification.id.desc())
-                      .offset((max(page, 1) - 1) * page_size).limit(page_size))
+def notifications(page: int = 1, page_size: int = Query(50, le=200), channel: str | None = None,
+                  db: Session = Depends(get_db), _: User = Depends(require("notifications:read"))):
     from app.models import Alert
 
-    refs = dict(db.execute(select(Alert.id, Alert.alert_ref)).all())
+    conds = [Notification.channel == channel] if channel else []
+    total = db.scalar(select(func.count(Notification.id)).where(*conds))
+    rows = list(db.scalars(select(Notification).where(*conds).order_by(Notification.id.desc())
+                           .offset((max(page, 1) - 1) * page_size).limit(page_size)))
+    ids = {n.alert_id for n in rows if n.alert_id is not None}
+    refs = dict(db.execute(select(Alert.id, Alert.alert_ref).where(Alert.id.in_(ids))).all()) if ids else {}
     return {"total": int(total or 0), "page": page, "page_size": page_size,
             "items": [queries.notification_dict(n) | {"alert_ref": refs.get(n.alert_id)} for n in rows]}

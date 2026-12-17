@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Search } from "lucide-react";
 import { motion } from "motion/react";
 import { useId } from "react";
 import { Link } from "react-router-dom";
@@ -72,6 +73,53 @@ export function Field({ label, children, hint }: { label: string; children: Reac
       {children}
       {hint && <span className="mt-1 block text-muted">{hint}</span>}
     </label>
+  );
+}
+
+/* --------------------------------------------------------- barres de filtres */
+export const pillField =
+  "h-10 rounded-full border border-rule bg-white px-3.5 text-[13px] text-ink transition-shadow focus:border-guilloche focus:outline-none focus:ring-4 focus:ring-guilloche/15 disabled:opacity-50";
+
+/** Liste déroulante en pastille, précédée de son libellé. */
+export function PillSelect({ label, className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  return (
+    <label className="flex items-center gap-2 text-[13px] text-ink-3">
+      {label}
+      <select {...props} className={clsx(pillField, className)}>{children}</select>
+    </label>
+  );
+}
+
+/** Champ de saisie en pastille avec libellé intégré. */
+export function PillInput({ label, className, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className="flex items-center gap-2 text-[13px] text-ink-3">
+      {label}
+      <input {...props} className={clsx(pillField, className)} />
+    </label>
+  );
+}
+
+/** Recherche arrondie avec icône (à placer dans un <form>). */
+export function SearchPill({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <span className={clsx("flex h-[46px] min-w-[260px] items-center gap-2 rounded-full border border-rule bg-white px-4 transition-shadow focus-within:border-guilloche focus-within:ring-4 focus-within:ring-guilloche/15", className)}>
+      <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+      <input type="search" {...props} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted/80" />
+    </span>
+  );
+}
+
+/** Carte de chiffre clé (valeur + étiquette colorée). */
+export function StatCard({ label, value, tag, tagCls = "bg-[#f1f2f6] text-ink-3", i = 0 }: { label: string; value: ReactNode; tag?: ReactNode; tagCls?: string; i?: number }) {
+  return (
+    <div className="fg-rise rounded-[24px] border border-rule bg-sheet px-5 py-[18px]" style={{ animationDelay: `${0.06 + i * 0.05}s` }}>
+      <p className="text-[13px] text-muted">{label}</p>
+      <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+        <span className="font-display text-[30px] leading-none tabular">{value}</span>
+        {tag != null && <span className={clsx("rounded-full px-2.5 py-0.5 text-xs font-semibold", tagCls)}>{tag}</span>}
+      </div>
+    </div>
   );
 }
 
