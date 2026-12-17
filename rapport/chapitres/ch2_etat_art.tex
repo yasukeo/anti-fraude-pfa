@@ -1,0 +1,146 @@
+% =====================================================================
+%  Chapitre 2 — État de l'art
+% =====================================================================
+\chapter{État de l'art et choix des approches}
+\label{chap-etat-art}
+\ouverture{Ce chapitre présente les notions et les méthodes sur lesquelles repose le projet : les formes
+de fraude visées, les familles de méthodes de détection, l'évaluation sur données déséquilibrées,
+l'explicabilité, l'analyse des graphes temporels et les assistants conversationnels. Il se termine par
+les jeux de données disponibles et par une synthèse qui justifie nos choix.}
+
+% ---------------------------------------------------------------------
+\section{Fraude bancaire : formes et difficultés}
+
+La \textbf{fraude au paiement} correspond à l'utilisation illégitime d'un compte, souvent après sa
+prise de contrôle : un transfert inhabituel vide le compte, puis les fonds sont retirés. C'est le
+scénario simulé par PaySim~\cite{lopezrojas2016paysim}. Le \textbf{blanchiment de capitaux} vise à
+masquer l'origine de fonds illicites et se manifeste par des structures de flux~\cite{altman2023aml} :
+\emph{concentration} (de nombreux comptes vers un même bénéficiaire), \emph{redistribution} (un
+compte qui disperse ce qu'il reçoit), \emph{cycles}, \emph{chaînes} de comptes intermédiaires,
+\emph{interactions répétées} et \emph{rafales}. Ces structures sont des indicateurs, non des preuves :
+un employeur qui verse des salaires réalise une redistribution légitime.
+
+La détection cumule plusieurs difficultés~\cite{bolton2002statistical} : un déséquilibre extrême des
+classes, qui rend l'exactitude inutilisable ; des comportements qui évoluent dans le temps ; des
+étiquettes tardives ou imparfaites ; des coûts asymétriques entre fraude manquée et fausse alerte ;
+enfin, le besoin d'expliquer chaque signalement à l'analyste.
+
+% ---------------------------------------------------------------------
+\section{Méthodes de détection}
+
+Les \textbf{règles métier} traduisent l'expertise en conditions explicites ; transparentes, elles sont
+rigides et peu précises, mais constituent une référence indispensable. En \textbf{apprentissage
+supervisé}, la régression logistique sert de référence linéaire, tandis que les méthodes de
+\emph{gradient boosting} comme XGBoost~\cite{chen2016xgboost} et LightGBM~\cite{ke2017lightgbm}
+captent les interactions non linéaires et restent difficiles à battre sur des données tabulaires ;
+LightGBM se distingue par sa rapidité sur de gros volumes. Les réseaux de neurones, plus expressifs,
+sont plus coûteux et plus difficiles à expliquer. Le déséquilibre se traite par pondération,
+rééchantillonnage, par exemple SMOTE~\cite{chawla2002smote}, ou simplement par le choix du seuil de
+décision sur un ensemble de validation. Enfin, la \textbf{détection d'anomalies} sans étiquettes,
+comme l'Isolation Forest~\cite{liu2008isolation}, isole les observations atypiques ; une anomalie
+n'étant pas forcément une fraude, elle sert plutôt d'indicateur complémentaire.
+
+\begin{table}[htbp]
+\centering
+\caption{Familles de méthodes de détection et rôle dans le projet}
+\label{tab-comparaison-methodes}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}YYL{2.3cm}@{}}
+\toprule
+\textbf{Famille} & \textbf{Forces} & \textbf{Faiblesses} & \textbf{Rôle} \\
+\midrule
+Règles métier & Transparentes, sans étiquettes & Rigides, nombreuses fausses alertes & Référence \\
+Régression logistique & Simple, coefficients lisibles & Relations linéaires seulement & Référence \\
+\emph{Gradient boosting} & Très performant, rapide, explicable (SHAP) & Nécessite des étiquettes &
+Modèle principal \\
+Réseaux de neurones & Très expressifs & Coûteux, peu explicables & Perspective \\
+Isolation Forest & Sans étiquettes & Peu précis, anomalie $\neq$ fraude & Atypicité \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Évaluation et explicabilité}
+
+Avec 0,13\,\% de fraudes, un modèle qui déclare toutes les opérations légitimes atteint 99,87\,\%
+d'exactitude tout en étant inutile. On mesure donc la \textbf{précision} (part des signalements
+justifiés), le \textbf{rappel} (part des fraudes détectées), leur moyenne harmonique \textbf{F1} et
+l'aire sous la courbe précision-rappel (\textbf{PR-AUC}). Cette dernière est plus révélatrice que
+l'aire sous la courbe ROC lorsque les classes sont très
+déséquilibrées~\cite{davis2006relationship,saito2015precision} ; nous la retenons comme critère de
+sélection.
+
+Une \textbf{fuite d'information} survient lorsqu'un modèle utilise une information indisponible au
+moment de la décision réelle~\cite{kaufman2012leakage}, par exemple via un découpage aléatoire qui
+mélange passé et futur ou le solde d'un compte après l'opération. Un découpage chronologique et des
+variables calculées sur les seules opérations antérieures sont donc indispensables.
+
+Pour l'explication, la méthode SHAP~\cite{lundberg2017unified} attribue à chaque variable une
+contribution à la prédiction, fondée sur les valeurs de Shapley ; l'algorithme TreeSHAP la calcule de
+façon exacte pour les modèles à base d'arbres~\cite{lundberg2020local}, et LightGBM l'implémente
+nativement. Agrégées, ces contributions fournissent aussi une importance globale des variables.
+
+% ---------------------------------------------------------------------
+\section{Graphes transactionnels et dimension temporelle}
+
+Les transactions forment un multigraphe orienté $G = (V, E)$ dont les nœuds sont les comptes et les
+arcs les opérations, chacune portant son montant, son type et son instant. On peut en extraire des
+variables relationnelles (partenaires distincts, nouveaux bénéficiaires, transit des fonds) pour un
+modèle tabulaire, ou rechercher explicitement des motifs interprétables. Les réseaux de neurones sur
+graphes~\cite{kipf2017gcn} ont été appliqués à la lutte contre le blanchiment~\cite{weber2019aml},
+mais ils sont plus coûteux et plus délicats à expliquer.
+
+Un tel graphe est par nature temporel~\cite{holme2012temporal} : un cycle n'est suspect que si ses
+transferts se succèdent dans le temps. Les motifs temporels~\cite{paranjape2017motifs} formalisent
+cette idée, et les \emph{Temporal Graph Networks}~\cite{rossi2020tgn} traitent directement des flux
+d'événements datés. Une alternative plus légère, que nous retenons, consiste à calculer des agrégats
+glissants (dernière heure, dernier jour, dernière semaine) et à rechercher des motifs dans des fenêtres
+temporelles, en ne considérant à chaque instant que le graphe $G(t)$ des opérations déjà connues.
+
+% ---------------------------------------------------------------------
+\section{Assistants conversationnels}
+
+Les grands modèles de langage, fondés sur l'architecture Transformer~\cite{vaswani2017attention},
+produisent un texte fluide mais peuvent \emph{halluciner}, c'est-à-dire affirmer des faits
+erronés~\cite{ji2023hallucination}. Dans un contexte d'investigation, l'assistant doit donc être
+ancré dans les données réelles. La génération augmentée par recherche~\cite{lewis2020rag} convient
+aux documents textuels mais mal aux données structurées et vivantes ; la génération de requêtes SQL
+expose tout le schéma de la base. L'\textbf{utilisation d'outils}, selon le schéma « raisonner puis
+agir » de ReAct~\cite{yao2023react} et Toolformer~\cite{schick2023toolformer}, prise en charge
+nativement par l'API de Claude~\cite{anthropictooluse}, donne au modèle des fonctions documentées qui
+vérifient les droits de l'utilisateur, masquent les informations sensibles et renvoient des données
+exactes avec leurs références. C'est l'approche que nous retenons.
+
+% ---------------------------------------------------------------------
+\section{Jeux de données}
+
+Les données bancaires réelles étant confidentielles, nous avons utilisé trois jeux
+(\cref{tab-jeux}). \textbf{PaySim}~\cite{lopezrojas2016paysim,kagglepaysim}, suggéré par le cahier des
+charges, simule un mois de paiements mobiles ; sa limite est l'absence de structure relationnelle,
+puisque 99,85\,\% des comptes émetteurs n'y apparaissent qu'une fois. \textbf{IBM
+AML}~\cite{altman2023aml,kaggleibmaml} modélise un réseau réaliste et annote les motifs de blanchiment ;
+il sert de validation externe. Un \textbf{jeu synthétique}, produit par un générateur développé pour le
+projet, injecte les scénarios du cahier des charges avec leur vérité terrain.
+
+\begin{table}[htbp]
+\centering
+\caption{Jeux de données utilisés}
+\label{tab-jeux}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.6cm}L{3.4cm}L{2.6cm}Y@{}}
+\toprule
+\textbf{Jeu} & \textbf{Volume} & \textbf{Part positive} & \textbf{Usage} \\
+\midrule
+PaySim & 6,36\,M opérations, 30 jours & 0,13\,\% & Détection, démonstration \\
+IBM AML HI-Small & 5,08\,M opérations, 10 jours & 0,12\,\% & Apport relationnel, motifs \\
+Synthétique & 93\,438 opérations & 1,81\,\% & Tests, démonstration des motifs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{Synthèse}
+Nous retenons une \textbf{approche hybride} : un modèle LightGBM comme détecteur principal, des
+détecteurs de motifs de graphe et de motifs temporels, et un indicateur d'atypicité, combinés en un
+score explicable. Toutes les approches sont comparées à des références, sur un découpage chronologique,
+avec la PR-AUC comme critère ; les prédictions sont expliquées par SHAP ; l'assistant s'appuie sur des
+outils en lecture seule. Le chapitre suivant traduit ces choix en une conception détaillée.

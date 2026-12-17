@@ -1,0 +1,156 @@
+% =====================================================================
+%  Préambule : paquets, mise en page, styles
+% =====================================================================
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\frenchsetup{StandardLists=true}   % listes : puces sobres plutôt que tirets
+\usepackage{libertinus}
+\usepackage[scaled=0.86]{beramono}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.6cm,right=2.4cm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\emergencystretch}{1.5em}   % évite les débordements de ligne
+
+% ---- couleurs (palette « Calm Ops » de l'interface)
+\usepackage[table]{xcolor}
+\definecolor{indigo}{HTML}{4F46E5}
+\definecolor{indigofonce}{HTML}{3730A3}
+\definecolor{indigoclair}{HTML}{EEF0FF}
+\definecolor{encre}{HTML}{0B1220}
+\definecolor{gris}{HTML}{5D6679}
+\definecolor{grisclair}{HTML}{F4F5F8}
+\definecolor{ambre}{HTML}{B45309}
+\definecolor{ambreclair}{HTML}{FEF3E2}
+\definecolor{rouge}{HTML}{B42318}
+\definecolor{emsivert}{HTML}{1E7B3A}     % vert de l'identité EMSI (page de garde)
+\definecolor{emsivertclair}{HTML}{F1F8F3}
+
+% ---- figures, tableaux
+\usepackage{graphicx}
+\graphicspath{{figures/}{../docs/figures/}{../docs/figures/uml/}}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{wrapfig}
+\usepackage[font=small,labelfont={bf,color=indigofonce},labelsep=period]{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+\usepackage[group-separator={\,},output-decimal-marker={,},detect-all]{siunitx}
+
+% ---- listes, mathématiques, code
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlist[itemize]{label={\color{indigo}\raisebox{0.15ex}{\small$\bullet$}},leftmargin=1.4em}
+\setlist[enumerate]{label={\color{indigofonce}\bfseries\arabic*.},leftmargin=1.6em}
+\usepackage{amsmath}
+\usepackage{libertinust1math}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{indigoclair},
+  backgroundcolor=\color{grisclair},
+  keywordstyle=\color{indigofonce}\bfseries,
+  commentstyle=\color{gris}\itshape,
+  stringstyle=\color{ambre},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {É}{{\'E}}1 {î}{{\^i}}1 {û}{{\^u}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+}
+
+% ---- titres de chapitres et sections
+\usepackage{titlesec}
+% Chapitres numérotés : page de titre dédiée (titre centré, puis introduction du chapitre).
+\titleformat{\chapter}[display]
+  {\normalfont\centering\color{encre}}
+  {\color{indigo}\large\scshape\chaptertitlename~\thechapter}
+  {10pt}
+  {\fontsize{26}{31}\selectfont\bfseries}
+  [\vspace{10pt}{\color{indigo}\rule{4cm}{1.2pt}}]
+\titlespacing*{\chapter}{0pt}{0.28\textheight}{1.2cm}
+% Chapitres non numérotés (introduction, conclusion, pages liminaires) : titre simple.
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\color{encre}}{}{0pt}
+  {\fontsize{22}{26}\selectfont\bfseries}
+  [\vspace{4pt}{\color{indigo}\titlerule[1pt]}]
+\titlespacing*{name=\chapter,numberless}{0pt}{-12pt}{20pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{indigofonce}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{encre}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{gris}}{\thesubsubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 2pt}{4pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+\usepackage[titles]{tocloft}
+\setlength{\cftbeforechapskip}{3pt}
+\setlength{\cftbeforesecskip}{0pt}
+% placement des flottants : autoriser une grande figure en haut de page, suivie de texte
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\cftbeforefigskip}{1pt}
+\setlength{\cftbeforetabskip}{1pt}
+\renewcommand{\cftchapfont}{\bfseries\color{indigofonce}}
+
+% Ouverture de chapitre : \ouverture{texte d'introduction} sur la page de titre, puis nouvelle page.
+\newcommand{\ouverture}[1]{%
+  {\centering\begin{minipage}{0.78\textwidth}\centering\itshape\color{gris}#1\end{minipage}\par}
+  \clearpage}
+
+% ---- en-têtes et pieds de page
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\color{gris}\nomPlateforme}
+\fancyhead[R]{\small\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{indigoclair}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---- encadrés
+\usepackage[most]{tcolorbox}
+\newtcolorbox{encadre}[1][]{enhanced,breakable,colback=indigoclair,colframe=indigo,boxrule=0.6pt,
+  arc=3pt,left=8pt,right=8pt,top=6pt,bottom=6pt,fonttitle=\bfseries,coltitle=white,#1}
+\newtcolorbox{remarque}[1][]{enhanced,breakable,colback=ambreclair,colframe=ambre,boxrule=0.6pt,
+  arc=3pt,left=8pt,right=8pt,top=6pt,bottom=6pt,fonttitle=\bfseries,coltitle=white,#1}
+
+% ---- marqueur de contenu à compléter (visible en rouge dans le PDF)
+\newcommand{\todo}[1]{\textcolor{rouge}{[#1]}}
+\newcommand{\arediger}[1]{\begin{remarque}[title={À rédiger}]#1\end{remarque}}
+
+% ---- bibliographie
+\usepackage[autostyle]{csquotes}
+\usepackage[backend=biber,style=numeric-comp,sorting=none,maxbibnames=4,giveninits=true]{biblatex}
+\addbibresource{references.bib}
+
+% ---- liens (en dernier)
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=indigofonce,citecolor=indigo,urlcolor=indigo}
+\usepackage[french,nameinlink,noabbrev]{cleveref}
+\crefname{appendix}{annexe}{annexes}
+\Crefname{appendix}{Annexe}{Annexes}
+
+% ---- « Tableau » plutôt que « Table » dans les légendes et les renvois
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\listtablename}{Liste des tableaux}}
+\crefname{table}{tableau}{tableaux}
+\Crefname{table}{Tableau}{Tableaux}
+
+% ---- raccourcis
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\fichier}[1]{\texttt{\small #1}}
+\newcommand{\eg}{par exemple}

@@ -1,0 +1,60 @@
+% ---------------------------------------------------------------- page de garde
+\begin{titlepage}
+\newgeometry{top=2cm,bottom=2cm,left=2.4cm,right=2.4cm}
+\thispagestyle{empty}
+\sffamily
+\centering
+
+% ---- logo et établissement
+\IfFileExists{figures/logo_emsi.png}
+  {\includegraphics[height=2.5cm]{logo_emsi.png}}
+  {{\LARGE\bfseries\color{emsivert} \ecole}}
+
+\vspace{0.9cm}
+{\color{gris} \niveau}\\[3pt]
+{\color{gris} Filière : \filiere}
+
+\vspace{1.1cm}
+{\color{emsivert}\rule{\linewidth}{0.8pt}}
+
+\vspace{0.9cm}
+{\large\bfseries\MakeUppercase{\typeRapport}}
+
+\vspace{0.9cm}
+{\fontsize{30}{34}\selectfont\bfseries\color{emsivert} \nomPlateforme}
+
+\vspace{0.6cm}
+{\large\bfseries \titreRapport\par}
+
+\vspace{0.9cm}
+{\color{emsivert}\rule{\linewidth}{0.8pt}}
+
+\vspace{0.5cm}
+{\small\itshape\color{gris} \motsCles\par}
+
+\vspace{1.3cm}
+
+% ---- informations
+\begin{tcolorbox}[enhanced,width=0.9\linewidth,colback=emsivertclair,colframe=emsivert!45,
+                  boxrule=0.6pt,arc=4pt,left=10pt,right=10pt,top=8pt,bottom=8pt]
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\bfseries}p{2.9cm}p{0.72\linewidth}@{}}
+Réalisé par :      & \etudiants \\
+Classe :           & \classe \\
+Encadré par :      & \encadrantGarde \\
+Technologies :     & \technologies \\
+Données :          & \donnees \\
+\ifdefempty{\jury}{}{Jury : & \jury \\}
+\end{tabular}
+\end{tcolorbox}
+
+\vfill
+
+% ---- année
+{Année universitaire \anneeUniversitaire}\\[3pt]
+{\small\color{gris} \ecole{} --- campus de \campus}
+\ifdefempty{\dateSoutenance}{}{\\[2pt]{\small\color{gris} Date de soutenance : \dateSoutenance}}
+
+\restoregeometry
+\end{titlepage}

@@ -1,0 +1,127 @@
+% =====================================================================
+%  Chapitre 1 — Contexte général et cadrage du projet
+% =====================================================================
+\chapter{Contexte général et cadrage du projet}
+\label{chap-contexte}
+\ouverture{Ce chapitre situe le projet dans son contexte, formule la problématique à laquelle il
+répond et précise les objectifs fixés par le cahier des charges. Il présente ensuite les acteurs de la
+plateforme, les contraintes qui ont orienté nos choix et la démarche de travail adoptée.}
+
+% ---------------------------------------------------------------------
+\section{Contexte général}
+
+La transformation numérique du secteur bancaire a accru le volume, la diversité et la vitesse des
+transactions. Une opération frauduleuse peut désormais être exécutée, puis ses fonds dispersés vers
+d'autres comptes, en quelques minutes. La fraude prend des formes variées : prise de contrôle d'un
+compte suivie de son vidage, transferts inhabituels, mouvements rapides de fonds entre plusieurs
+comptes, réseaux de comptes interconnectés servant à brouiller l'origine des fonds. Ces dernières
+formes relèvent du blanchiment de capitaux, dont la détection repose sur la reconnaissance de
+structures de flux plutôt que sur des opérations isolées~\cite{altman2023aml}.
+
+Les dispositifs classiques reposent sur des règles prédéfinies ou sur l'analyse individuelle de chaque
+transaction~\cite{bolton2002statistical}. Ils produisent de nombreuses alertes injustifiées dès que leurs
+seuils sont abaissés, et ils ne voient pas qu'une opération ordinaire en apparence s'inscrit dans un
+enchaînement suspect. Un compte peut ainsi recevoir en peu de temps plusieurs virements de comptes
+distincts, puis redistribuer aussitôt les sommes reçues : chacune de ces opérations est banale, leur
+succession constitue pourtant un indicateur de risque.
+
+Trois familles de techniques permettent de dépasser ces limites, et leur combinaison est au cœur du
+projet : l'\textbf{apprentissage automatique}, qui apprend les régularités des opérations
+frauduleuses ; l'\textbf{analyse des graphes transactionnels}, qui fait apparaître les structures
+relationnelles entre comptes ; l'\textbf{analyse temporelle}, qui tient compte de la succession et du
+rythme des opérations. Les grands modèles de langage y ajoutent une quatrième dimension : un assistant
+capable d'expliquer ces résultats en langage naturel.
+
+% ---------------------------------------------------------------------
+\section{Problématique}
+
+La détection des fraudes est difficile : le volume des opérations est considérable (plus de 6,3 millions
+dans le jeu PaySim), les classes sont extrêmement déséquilibrées (0,13\,\% de fraudes), les
+comportements évoluent dans le temps, les interactions entre comptes sont complexes, et les résultats
+doivent rester compréhensibles par les analystes sans multiplier les fausses alertes. La problématique
+centrale du projet est formulée ainsi :
+
+\begin{quote}
+\itshape Comment concevoir et développer une plateforme intelligente capable de détecter les
+transactions bancaires potentiellement frauduleuses, d'identifier des comportements suspects à partir
+de l'analyse temporelle des graphes transactionnels et de faciliter leur interprétation grâce à un
+assistant conversationnel fondé sur l'intelligence artificielle ?
+\end{quote}
+
+Elle se décline en six questions, auxquelles les chapitres suivants répondent :
+\begin{enumerate}[label=Q\arabic*.,itemsep=0pt]
+  \item Comment exploiter les données transactionnelles pour repérer les opérations à risque ?
+  \item Comment représenter et analyser les interactions financières entre comptes ?
+  \item Comment intégrer l'évolution temporelle des transactions ?
+  \item Que les caractéristiques relationnelles et temporelles apportent-elles réellement à la détection ?
+  \item Comment combiner plusieurs sources d'information en alertes pertinentes et interprétables ?
+  \item Comment développer un assistant fiable, qui facilite l'investigation sans rien inventer ?
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Objectifs et périmètre}
+
+L'objectif est de concevoir, développer et valider une plateforme web de détection et de suivi des
+fraudes, cohérente, techniquement justifiée et pleinement fonctionnelle, de l'exploitation des
+données jusqu'à la présentation interactive des résultats. Le cahier des charges la découpe en neuf
+modules : gestion des utilisateurs et des accès ; import et préparation des données ; détection par
+intelligence artificielle ; analyse des graphes ; analyse temporelle ; score de risque et alertes ;
+notification des clients ; assistant conversationnel ; tableau de bord.
+
+Trois acteurs sont concernés. L'\textbf{administrateur} gère les utilisateurs, les imports, les
+analyses, les modèles et les paramètres, et consulte le journal d'audit. L'\textbf{analyste} consulte
+les transactions, les graphes et les analyses temporelles, traite les alertes et interroge l'assistant.
+Le \textbf{client bancaire}, enfin, n'a pas accès à la plateforme : il reçoit, par un canal simulé, un
+message prudent l'informant qu'une opération de son compte présente un risque.
+
+% ---------------------------------------------------------------------
+\section{Contraintes structurantes}
+
+Plusieurs exigences du cahier des charges ont fortement orienté la conception :
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{données autorisées} : uniquement des jeux publics ou synthétiques et des coordonnées
+        fictives, sans aucune donnée bancaire réelle ;
+  \item \textbf{intégrité chronologique} : une prédiction faite à un instant donné ne doit utiliser
+        aucune information postérieure, y compris pour les caractéristiques issues des graphes ;
+  \item \textbf{score explicite} : le score de risque doit avoir une signification claire et ne pas être
+        présenté comme une probabilité calibrée ;
+  \item \textbf{décision humaine} : seule une décision explicite d'un utilisateur autorisé confirme une
+        fraude ; l'assistant ne confirme rien et n'effectue aucune opération ;
+  \item \textbf{intégration} : les modèles doivent être exploitables depuis l'interface, sans se limiter
+        à des carnets d'analyse.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Démarche méthodologique}
+
+Le projet combine science des données et développement logiciel. Nous avons suivi une démarche inspirée
+de CRISP-DM~\cite{chapman2000crisp}, menée de façon itérative (\cref{fig-demarche}) : compréhension du
+besoin, étude des données, préparation et construction de variables, modélisation, évaluation, puis
+intégration dans la plateforme. Le code est versionné avec Git, les traitements sont reproductibles
+(graines aléatoires fixées, carnets exécutés) et l'installation suit une procédure documentée.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=0.4cm,
+  etape/.style={draw=indigo,fill=indigoclair,rounded corners=4pt,minimum width=2.1cm,minimum height=0.9cm,
+                align=center,font=\small},
+  fleche/.style={-{Stealth[length=2mm]},thick,color=indigofonce}]
+  \node[etape] (b) {Besoin};
+  \node[etape,right=of b] (d) {Données};
+  \node[etape,right=of d] (p) {Préparation};
+  \node[etape,right=of p] (m) {Modélisation};
+  \node[etape,right=of m] (e) {Évaluation};
+  \node[etape,below=0.7cm of p,minimum width=6.5cm,fill=ambreclair,draw=ambre] (i)
+        {Intégration dans la plateforme, tests et démonstration};
+  \draw[fleche] (b) -- (d);
+  \draw[fleche] (d) -- (p);
+  \draw[fleche] (p) -- (m);
+  \draw[fleche] (m) -- (e);
+  \draw[fleche] (e.south) |- (i.east);
+  \draw[fleche,dashed] (e.north) -- ++(0,0.45) -| node[pos=0.25,above,font=\footnotesize,color=gris]{itérations} (d.north);
+  \draw[fleche,dashed] (i.west) -| (b.south);
+\end{tikzpicture}
+\caption{Démarche de travail, inspirée de CRISP-DM}
+\label{fig-demarche}
+\end{figure}

@@ -1,0 +1,223 @@
+% =====================================================================
+%  Chapitre 3 — Analyse et conception
+% =====================================================================
+\chapter{Analyse des besoins et conception}
+\label{chap-conception}
+\ouverture{Ce chapitre traduit le cahier des charges en une conception détaillée de la plateforme. Il
+identifie les acteurs, leurs besoins et leurs droits, puis présente la modélisation UML du système :
+cas d'utilisation, architecture, modèle du domaine, scénarios dynamiques et cycle de vie d'une alerte.
+Les sources PlantUML des diagrammes sont versionnées avec le code.}
+
+% ---------------------------------------------------------------------
+\section{Besoins fonctionnels et non fonctionnels}
+
+Le \cref{tab-besoins-fonctionnels} résume les besoins fonctionnels par module.
+
+\begin{table}[htbp]
+\centering
+\caption{Besoins fonctionnels par module}
+\label{tab-besoins-fonctionnels}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}Y@{}}
+\toprule
+\textbf{Module} & \textbf{Besoins} \\
+\midrule
+Accès & Authentification ; gestion des utilisateurs et des rôles ; refus tracé de tout accès non autorisé. \\
+Données & Import CSV avec contrôle qualité et rapport ; recherche, filtres et détail des transactions. \\
+Détection & Comparaison de plusieurs modèles ; activation sans réentraînement ; probabilité, score,
+niveau et explication de chaque opération ; évaluation à la demande. \\
+Graphes et temps & Détection des concentrations, redistributions, cycles, chaînes, interactions répétées,
+pics d'activité et transferts rapprochés ; sous-graphes filtrables ; activité d'un compte sur une période. \\
+Alertes & Score combiné à trois niveaux ; regroupement des opérations liées ; observations ; circuit de
+traitement avec justification ; historique ; notification automatique ou manuelle du client. \\
+Assistant & Questions en langage naturel sur les transactions, comptes, alertes et périodes ; réponses
+sourcées ; conversations conservées. \\
+Tableau de bord & Indicateurs globaux, évolution temporelle, répartition des alertes et des motifs. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sur le plan non fonctionnel, la plateforme doit assurer la \textbf{sécurité} (jetons signés, mots de
+passe hachés, permissions vérifiées sur chaque route, validation des entrées), la
+\textbf{confidentialité} (données fictives, coordonnées masquées et jamais transmises à l'assistant),
+la \textbf{traçabilité} (journal d'audit, historique des alertes, version du modèle conservée avec
+chaque score), la \textbf{performance} (variables calculées par agrégation, sous-graphes plafonnés) et la
+\textbf{maintenabilité} (modules séparés, tests automatisés, installation reproductible).
+
+Les droits sont définis par une matrice qui associe à chaque rôle un ensemble de permissions
+(\cref{tab-rbac}) ; chaque route de l'API déclare celle qu'elle exige, et c'est le serveur qui fait foi.
+L'administrateur ne traite pas les alertes et n'utilise pas l'assistant : la séparation entre
+administration et investigation est volontaire.
+
+\begin{table}[htbp]
+\centering
+\caption{Matrice des permissions par rôle}
+\label{tab-rbac}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.2cm}Y@{}}
+\toprule
+\textbf{Rôle} & \textbf{Permissions} \\
+\midrule
+Communes & \code{dashboard:read}, \code{transactions:read}, \code{graph:read}, \code{temporal:read},
+\code{alerts:read}, \code{notifications:read}, \code{detection:run} \\
+Analyste seulement & \code{alerts:update} (statut, observations, notification), \code{assistant:use} \\
+Administrateur seulement & \code{data:import}, \code{analysis:run}, \code{models:manage},
+\code{settings:manage}, \code{users:manage}, \code{audit:read} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Cas d'utilisation}
+
+La \cref{fig-uc-ensemble} présente les acteurs et les grandes fonctions de la plateforme. L'analyste et
+l'administrateur héritent des cas de l'utilisateur authentifié ; seul l'analyste traite les alertes et
+utilise l'assistant, qui s'appuie sur l'API Claude ; le client bancaire n'intervient que comme
+destinataire des notifications. Dans le détail, importer un fichier \emph{inclut} le contrôle de
+qualité, une analyse complète \emph{inclut} la génération des alertes que la notification du client
+\emph{étend}, et justifier sa décision \emph{étend} le traitement d'une alerte lorsqu'elle est confirmée
+ou rejetée.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{uc_vue_ensemble.png}
+\caption{Diagramme de cas d'utilisation : vue d'ensemble}
+\label{fig-uc-ensemble}
+\end{figure}
+
+Le cas central, « Traiter une alerte », se déroule ainsi. L'analyste ouvre une alerte et consulte son
+score, sa décomposition, ses motifs, les opérations et le sous-graphe concernés. Il la prend en charge :
+elle passe « en cours d'analyse » et lui est assignée. Il investigue, ajoute ses observations, peut
+notifier le client, puis confirme ou rejette l'alerte avec une justification obligatoire avant de la
+clôturer. Une décision sans justification ou une transition interdite est refusée, et une alerte close
+peut être rouverte. Chaque étape est enregistrée dans l'historique et le journal d'audit.
+
+% ---------------------------------------------------------------------
+\section{Architecture}
+
+La plateforme suit une architecture en couches (\cref{fig-architecture}). Une application web monopage
+React communique avec une API REST FastAPI, dont les routes délèguent le contrôle d'accès à un composant
+de sécurité unique. Les services métier contiennent toute la logique : import et contrôle qualité,
+variables, modèles, détecteurs de motifs, score, alertes, notifications, assistant et tâches de fond. La
+persistance repose sur un ORM et une base SQLite, remplaçable par PostgreSQL. L'API Claude et la boîte
+d'envoi simulée sont isolées derrière des interfaces. Les requêtes de consultation sont partagées entre
+l'API et l'assistant, qui voit ainsi exactement les mêmes données que l'interface.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{architecture.png}
+\caption{Diagramme de classes de l'architecture en couches}
+\label{fig-architecture}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Modèle du domaine}
+
+Le modèle du domaine est présenté en deux diagrammes de classes. Le premier
+(\cref{fig-classes-donnees}) décrit les données transactionnelles, le modèle d'intelligence artificielle
+et les résultats d'analyse ; le second (\cref{fig-classes-alertes}) décrit les rôles, les alertes, les
+notifications et l'assistant.
+
+\textbf{Rôles.} La classe abstraite \code{User} regroupe ce qui est commun à tous les utilisateurs.
+L'\code{Administrateur} et l'\code{Analyste} en héritent, avec les opérations que leur accorde la
+matrice des droits ; seul l'analyste possède des conversations avec l'assistant. En base, les deux
+rôles partagent une table, l'attribut \code{role} indiquant la sous-classe.
+
+\textbf{Alertes et notifications.} L'alerte est la classe centrale. Elle est reliée au \code{ModeleIA}
+qui l'a détectée, à l'\code{Analyste} qui la traite et au \code{ClientBancaire} qu'elle concerne ; elle
+regroupe une ou plusieurs opérations au travers de la classe de liaison \code{AlertTransaction} et
+conserve un historique d'événements que l'on ne modifie jamais. La notification, déclenchée par une
+alerte, est adressée à un client bancaire et peut être envoyée manuellement par un analyste. Le client
+n'est pas un utilisateur de la plateforme : ses coordonnées, fictives, sont enregistrées avec ses
+comptes.
+
+\textbf{Modèle IA et analyses.} Le \code{ModeleIA}, produit par une tâche d'entraînement, est identifié
+par sa version et conserve son algorithme, ses variables, son seuil et ses métriques ; un seul est actif
+à la fois. Chaque analyse l'utilise pour produire une évaluation de risque par transaction, qui
+conserve la version du modèle et le pas d'analyse : on sait toujours avec quelles informations un score
+a été calculé.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{classes_donnees.png}
+\caption{Diagramme de classes : données transactionnelles, modèle IA et analyse}
+\label{fig-classes-donnees}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{classes_alertes.png}
+\caption{Diagramme de classes : rôles, alertes, notifications et assistant}
+\label{fig-classes-alertes}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Scénarios dynamiques}
+
+Le cahier des charges demande de décrire en particulier le traitement d'une transaction et
+l'interrogation de l'assistant.
+
+\textbf{Traitement d'une transaction} (\cref{fig-seq-transaction}). Une opération soumise est replacée
+dans l'historique de ses deux comptes ; ses variables sont calculées, le modèle actif et les détecteurs
+de motifs sont interrogés, puis les indicateurs sont combinés en un score et un niveau de risque,
+accompagnés de leur explication. Si l'opération est enregistrée et que son niveau est élevé, une alerte
+est créée et le client notifié.
+
+\textbf{Interrogation de l'assistant} (\cref{fig-seq-assistant}). Le modèle de langage reçoit la
+question, l'historique et la description des outils. Tant qu'il demande des outils, la plateforme les
+exécute après avoir vérifié les droits de l'utilisateur et lui renvoie les résultats, dans la limite de
+huit tours. Si l'API est indisponible, un assistant hors ligne répond à partir des mêmes outils. Chaque
+échange est enregistré avec la trace des outils appelés.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.8\textheight,keepaspectratio]{sequence_transaction.png}
+\caption{Séquence de traitement d'une opération soumise}
+\label{fig-seq-transaction}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.8\textheight,keepaspectratio]{sequence_assistant.png}
+\caption{Séquence d'interrogation de l'assistant conversationnel}
+\label{fig-seq-assistant}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Processus de détection et cycle de vie d'une alerte}
+
+Le diagramme d'activité de la \cref{fig-act-analyse} représente le processus de détection, exécuté en
+tâche de fond après un import ou à la demande de l'administrateur. Les variables de chaque opération
+sont calculées sur les seules opérations antérieures, puis le modèle actif fournit sa probabilité de
+fraude et son rang d'anomalie. La recherche des motifs de graphe (concentrations, redistributions,
+cycles, chaînes de transit) et celle des motifs temporels (pics d'activité, rafales, changements de
+comportement) s'exécutent en parallèle. Les indicateurs sont ensuite combinés en un score de 0 à 100 et
+un niveau de risque, accompagnés des contributions qui les expliquent. Les opérations à risque élevé
+qui partagent un même motif sont regroupées, afin que l'analyste traite un comportement plutôt qu'une
+série d'opérations isolées : chaque groupe donne lieu à une alerte « nouvelle » et, si les notifications
+sont activées et que le score atteint le seuil configuré, à un message prudent adressé aux clients
+concernés.
+
+Le diagramme d'états de la \cref{fig-etats} fixe ensuite les transitions autorisées entre les cinq
+statuts d'une alerte. L'analyste la prend en charge, ce qui la fait passer « en cours d'analyse » et la
+lui assigne ; il peut la confirmer ou la rejeter, à condition de justifier sa décision, puis la
+clôturer. Une alerte confirmée, rejetée ou close peut être rouverte. Toute autre transition est refusée
+par le service des alertes, quelle que soit l'interface qui la demande, et chaque changement de statut
+est inscrit dans l'historique de l'alerte et dans le journal d'audit. La confirmation d'une fraude
+résulte ainsi toujours d'une décision humaine explicite et traçable.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{0.5\textwidth}
+  \centering
+  \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{activite_analyse.png}
+  \caption{Activité : analyse et génération des alertes}
+  \label{fig-act-analyse}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{etat_alerte.png}
+  \caption{États d'une alerte}
+  \label{fig-etats}
+\end{minipage}
+\end{figure}
