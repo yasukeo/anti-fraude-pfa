@@ -7,7 +7,9 @@ informations (et les mêmes règles de confidentialité) que l'interface.
 from __future__ import annotations
 
 import re
+import threading
 from collections import defaultdict
+from typing import Any, Callable
 
 from sqlalchemy import String, and_, case, cast, func, or_, select
 from sqlalchemy.orm import Session
@@ -34,6 +36,38 @@ from app.services.scoring.alerts import STATUS_LABELS
 from app.services.serializers import alert_dict, pattern_dict, step_to_dt, tx_dict
 
 MAX_PAGE = 200
+
+
+# ---------------------------------------------------------------- cache des agrégats
+# Les agrégats sur l'ensemble des opérations (plusieurs millions de lignes avec PaySim complet)
+# ne changent qu'après un import, une analyse ou l'enregistrement d'une opération évaluée.
+# Ils sont donc mis en cache, avec pour clé une « version des données » lue sur les clés
+# primaires (lecture instantanée) : toute modification des données invalide le cache.
+_cache: dict[tuple, Any] = {}
+_cache_lock = threading.Lock()
+
+
+def data_version(db: Session) -> tuple:
+    return (
+        str(db.get_bind().url),
+        db.scalar(select(func.max(Transaction.id))),
+        db.scalar(select(func.max(RiskAssessment.id))),
+        db.scalar(select(func.max(AnalysisRun.id)).where(AnalysisRun.status == "completed")),
+    )
+
+
+def cached(db: Session, key: tuple, compute: Callable[[], Any]) -> Any:
+    version = data_version(db)
+    full_key = (version, *key)
+    with _cache_lock:
+        if full_key in _cache:
+            return _cache[full_key]
+    value = compute()
+    with _cache_lock:
+        for k in [k for k in _cache if k[0][0] == version[0] and k[0] != version]:
+            del _cache[k]          # versions périmées de la même base
+        _cache[full_key] = value
+    return value
 
 
 # ---------------------------------------------------------------- confidentialité
@@ -369,8 +403,12 @@ def alerts_summary(db: Session, *, risk_level: str | None = None, status: str | 
 
 # ----------------------------------------------------------------- vue d'ensemble
 def dataset_overview(db: Session) -> dict:
-    n, smin, smax = db.execute(select(func.count(Transaction.id), func.min(Transaction.step),
-                                      func.max(Transaction.step))).one()
+    def counts() -> tuple:
+        n_, smin_, smax_ = db.execute(select(func.count(Transaction.id), func.min(Transaction.step),
+                                             func.max(Transaction.step))).one()
+        return n_, smin_, smax_, int(db.scalar(select(func.count(Account.id))) or 0)
+
+    n, smin, smax, n_accounts = cached(db, ("overview",), counts)
     last_run = db.scalar(select(AnalysisRun).where(AnalysisRun.status == "completed")
                          .order_by(AnalysisRun.id.desc()))
     reg = get_registry()
@@ -378,7 +416,7 @@ def dataset_overview(db: Session) -> dict:
     report = reg.report(active) if active else None
     return {
         "transactions": int(n or 0),
-        "accounts": int(db.scalar(select(func.count(Account.id))) or 0),
+        "accounts": n_accounts,
         "first_step": smin, "last_step": smax,
         "first_datetime": step_to_dt(smin).isoformat(timespec="minutes") if smin is not None else None,
         "last_datetime": step_to_dt(smax).isoformat(timespec="minutes") if smax is not None else None,
@@ -466,20 +504,20 @@ def unusual_activity(db: Session, hours: int = 24, end_step: int | None = None,
 
 
 # ------------------------------------------------------------------- tableau de bord
-def dashboard(db: Session, step_from: int | None = None, step_to: int | None = None) -> dict:
+def _dashboard_transactions(db: Session, step_from: int | None, step_to: int | None) -> dict:
+    """Agrégats coûteux du tableau de bord (parcours de toutes les opérations)."""
     conds = []
     if step_from is not None:
         conds.append(Transaction.step >= step_from)
     if step_to is not None:
         conds.append(Transaction.step <= step_to)
-    tx_q = select(func.count(Transaction.id), func.sum(Transaction.amount)).where(*conds)
-    n_tx, total_amount = db.execute(tx_q).one()
+    n_tx, total_amount = db.execute(
+        select(func.count(Transaction.id), func.sum(Transaction.amount)).where(*conds)).one()
     lvl_rows = db.execute(
         select(RiskAssessment.risk_level, func.count(), func.sum(Transaction.amount))
         .join(Transaction, Transaction.id == RiskAssessment.transaction_id).where(*conds)
         .group_by(RiskAssessment.risk_level)).all()
     levels = {r[0]: {"count": int(r[1]), "amount": round(float(r[2] or 0), 2)} for r in lvl_rows}
-    analyzed = sum(v["count"] for v in levels.values())
     high = case((RiskAssessment.risk_level == "high", 1), else_=0)
     by_type = [
         {"type": t, "count": int(c), "amount": round(float(s or 0), 2), "high_risk": int(h or 0)}
@@ -488,6 +526,21 @@ def dashboard(db: Session, step_from: int | None = None, step_to: int | None = N
             .outerjoin(RiskAssessment, RiskAssessment.transaction_id == Transaction.id)
             .where(*conds).group_by(Transaction.type)).all()
     ]
+    span = db.execute(select(func.min(Transaction.step), func.max(Transaction.step))).one()
+    s_from = step_from if step_from is not None else span[0]
+    s_to = step_to if step_to is not None else span[1]
+    bucket = 24 if s_from is not None and s_to is not None and s_to - s_from > 72 else 1
+    return {"n_tx": n_tx, "total_amount": total_amount, "levels": levels, "by_type": by_type,
+            "s_from": s_from, "s_to": s_to, "bucket": bucket,
+            "series": temporal_series(db, s_from, s_to, bucket=bucket)}
+
+
+def dashboard(db: Session, step_from: int | None = None, step_to: int | None = None) -> dict:
+    h = cached(db, ("dashboard", step_from, step_to),
+               lambda: _dashboard_transactions(db, step_from, step_to))
+    n_tx, total_amount, levels, by_type = h["n_tx"], h["total_amount"], h["levels"], h["by_type"]
+    s_from, s_to, bucket = h["s_from"], h["s_to"], h["bucket"]
+    analyzed = sum(v["count"] for v in levels.values())
     a_conds = []
     if step_from is not None:
         a_conds.append(Alert.detected_step >= step_from)
@@ -514,10 +567,6 @@ def dashboard(db: Session, step_from: int | None = None, step_to: int | None = N
             .where(*p_conds).group_by(PatternDetection.pattern_type)).all()
     ]
     notif = dict(db.execute(select(Notification.status, func.count()).group_by(Notification.status)).all())
-    span = db.execute(select(func.min(Transaction.step), func.max(Transaction.step))).one()
-    s_from = step_from if step_from is not None else span[0]
-    s_to = step_to if step_to is not None else span[1]
-    bucket = 24 if s_from is not None and s_to is not None and s_to - s_from > 72 else 1
     return {
         "period": {"step_from": s_from, "step_to": s_to,
                    "from": step_to_dt(s_from).isoformat(timespec="minutes") if s_from is not None else None,
@@ -540,6 +589,6 @@ def dashboard(db: Session, step_from: int | None = None, step_to: int | None = N
         "alerts_daily": daily_alerts,
         "by_type": sorted(by_type, key=lambda x: -x["count"]),
         "patterns": sorted(patterns, key=lambda x: -x["count"]),
-        "series": temporal_series(db, s_from, s_to, bucket=bucket),
+        "series": h["series"],
         "overview": dataset_overview(db),
     }

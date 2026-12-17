@@ -192,6 +192,12 @@ def run_analysis(db: Session, run: AnalysisRun, as_of_step: int | None = None,
             for i, c in zip(notable, model.contributions(X.iloc[notable])):
                 contribs[int(i)] = c
 
+        del X  # les variables ne servent plus : libère la mémoire avant l'écriture des scores
+
+        # Les évaluations sont écrites par lots : sur le jeu PaySim complet (6,3 M d'opérations),
+        # construire toutes les lignes avant de les insérer demanderait plusieurs Go de mémoire.
+        db.execute(delete(RiskAssessment).where(
+            RiskAssessment.transaction_id.in_(select(Transaction.id).where(Transaction.step <= as_of))))
         tx_ids = tx["tx_id"].to_numpy()
         rows, reasons_by_tx = [], {}
         for i in range(len(tx)):
@@ -224,10 +230,11 @@ def run_analysis(db: Session, run: AnalysisRun, as_of_step: int | None = None,
                 "as_of_step": as_of,
                 "created_at": datetime.now(),
             })
-        db.execute(delete(RiskAssessment).where(
-            RiskAssessment.transaction_id.in_(select(Transaction.id).where(Transaction.step <= as_of))))
-        for i in range(0, len(rows), 20_000):
-            db.execute(insert(RiskAssessment), rows[i:i + 20_000])
+            if len(rows) >= 20_000:
+                db.execute(insert(RiskAssessment), rows)
+                rows = []
+        if rows:
+            db.execute(insert(RiskAssessment), rows)
         db.commit()
 
         # 4. Alertes
