@@ -59,7 +59,7 @@ export default function Login() {
         <FlowArt />
         <div className="fg-rise relative flex items-center gap-3">
           <LogoMark tone="dark" className="h-11 w-11 rounded-[14px]" />
-          <span className="font-display text-[22px] font-bold">FraudGraph</span>
+          <span className="font-display text-[22px] font-bold">Anti-Fraude</span>
         </div>
         <div className="fg-rise relative max-w-[520px]" style={{ animationDelay: "0.15s" }}>
           <h1 className="font-display text-[clamp(2.2rem,4vw,3.25rem)] leading-[1.05] tracking-[-0.03em]">Voir les flux d'argent, pas seulement les opérations.</h1>

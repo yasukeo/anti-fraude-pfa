@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { qs, useApi } from "../api";
 import { usePeriodPresets } from "../auth";
 import GraphView, { GraphLegend, type GraphHandle, type GraphLayout, type GraphSelection } from "../components/GraphView";
-import { Button, Empty, ErrorBox, Loading, PageHeader, Segmented } from "../components/ui";
+import { Button, Empty, ErrorBox, Loading, PageHeader, Segmented, pillField } from "../components/ui";
 import type { GraphData } from "../types";
 import { SelectionInfo } from "./AlertDetail";
 
@@ -57,7 +57,7 @@ export default function GraphExplorer() {
     a.click();
   };
 
-  const pill = "h-10 rounded-full border border-rule bg-white px-3.5 text-[13px] text-ink focus:border-guilloche focus:outline-none focus:ring-4 focus:ring-guilloche/15 disabled:opacity-50";
+  const pill = pillField;
   const chip = "rounded-full bg-[#f1f2f6] px-3 py-1.5 text-xs font-semibold text-ink-3";
 
   return (
@@ -83,7 +83,7 @@ export default function GraphExplorer() {
           });
         }}
       >
-        <label className="flex h-[46px] min-w-[280px] flex-[1_1_280px] items-center gap-2 rounded-full border border-rule bg-white px-4 focus-within:border-guilloche focus-within:ring-4 focus-within:ring-guilloche/15">
+        <label className="flex h-[46px] min-w-[200px] flex-[1_1_200px] items-center gap-2 rounded-full border border-rule bg-white px-4 focus-within:border-guilloche focus-within:ring-4 focus-within:ring-guilloche/15">
           <span className="text-[13px] text-muted">Centre</span>
           <input name="center" defaultValue={account || tx || alert} placeholder="C123…, transaction ou ALT-000…" aria-label="Compte, transaction ou alerte" className="flex-1 bg-transparent font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-muted/80" />
         </label>
@@ -107,8 +107,8 @@ export default function GraphExplorer() {
             <option value="TRANSFER,CASH_OUT">Virements et retraits</option>
           </select>
         </label>
-        <label className="flex items-center gap-2 text-[13px] text-ink-3">Montant min.
-          <input name="min_amount" type="number" min={0} defaultValue={minAmount} className={`${pill} w-28`} />
+        <label className="flex items-center gap-2 text-[13px] text-ink-3">Min.
+          <input name="min_amount" type="number" min={0} defaultValue={minAmount} className={`${pill} w-24`} />
         </label>
         <Button tone="primary" type="submit">Explorer</Button>
       </form>

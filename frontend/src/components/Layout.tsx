@@ -59,15 +59,13 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
-/** Logo : trois comptes reliés (le graphe des flux). */
+/** Logo : bouclier (protection des comptes). */
 export function LogoMark({ className, tone = "light" }: { className?: string; tone?: "light" | "dark" }) {
   return (
     <span className={clsx("grid place-items-center rounded-[12px]", tone === "light" ? "bg-guilloche text-white" : "bg-white text-guilloche", className)}>
-      <svg viewBox="0 0 24 24" className="h-[56%] w-[56%]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="6" cy="6" r="2.5" />
-        <circle cx="18" cy="8" r="2.5" />
-        <circle cx="11" cy="18" r="2.5" />
-        <path d="M8.2 7.2 15.6 8M7 8.4l2.9 7.4M16.6 10.2l-4.2 5.8" />
+      <svg viewBox="0 0 24 24" className="h-[60%] w-[60%]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3 5 6v5.5c0 4.4 2.9 8 7 9.5 4.1-1.5 7-5.1 7-9.5V6l-7-3Z" />
+        <path d="m9 12 2 2 4-4" />
       </svg>
     </span>
   );
@@ -89,7 +87,7 @@ export default function Layout() {
           <div className="flex items-center gap-2.5 px-2.5">
             <LogoMark className="h-9 w-9" />
             <div>
-              <p className="font-display text-[17px] font-bold leading-tight">FraudGraph</p>
+              <p className="font-display text-[17px] font-bold leading-tight">Anti-Fraude</p>
               <p className="text-xs text-muted">Investigation des fraudes</p>
             </div>
           </div>

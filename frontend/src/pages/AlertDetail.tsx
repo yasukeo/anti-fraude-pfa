@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, useApi } from "../api";
 import { useAuth } from "../auth";
+import { PatternCard, ReasonList, ScoreBreakdown, reasonsFromText } from "../components/Explain";
 import GraphView, { GraphLegend, type GraphSelection } from "../components/GraphView";
 import RiskSeal from "../components/RiskSeal";
 import {
@@ -19,31 +20,12 @@ import {
   TxLink,
   TypeTag,
 } from "../components/ui";
-import { STATUS_LABELS, TRANSITIONS, fmtAmount, fmtDate, fmtNum } from "../format";
-import type { AlertDetail as AlertDetailData, AlertEvent, AlertStatus, GraphData, Pattern, TxDetail } from "../types";
+import { STATUS_LABELS, TRANSITIONS, fmtAmount, fmtDate } from "../format";
+import type { AlertDetail as AlertDetailData, AlertEvent, AlertStatus, GraphData, TxDetail } from "../types";
 
 type TabKey = "transactions" | "graph" | "patterns" | "notifications";
 const CARD = "fg-rise rounded-[28px] border border-rule bg-sheet p-[26px]";
 const delay = (s: number) => ({ animationDelay: `${s}s` });
-
-/* ------------------------------------------------------------ motifs lisibles */
-const KIND_STYLE = {
-  Modèle: "bg-mint text-accent-dark",
-  Facteur: "bg-[#f1f2f6] text-ink-3",
-  Graphe: "bg-[#e0e3ff] text-accent-dark",
-  Temporel: "bg-ochre-soft text-ochre",
-  Anomalie: "bg-ochre-soft text-ochre",
-} as const;
-type Kind = keyof typeof KIND_STYLE;
-
-function classify(text: string, patterns: Pattern[]): { kind: Kind; text: string } {
-  if (text.startsWith("Score du modèle")) return { kind: "Modèle", text };
-  if (text.startsWith("Facteur contributif : ")) return { kind: "Facteur", text: text.slice("Facteur contributif : ".length) };
-  if (text.startsWith("Profil atypique")) return { kind: "Anomalie", text };
-  const p = patterns.find((x) => text.startsWith(`${x.label} :`));
-  if (p) return { kind: p.category === "temporal" ? "Temporel" : "Graphe", text };
-  return { kind: "Facteur", text };
-}
 
 /* ------------------------------------------------------------ historique */
 function eventView(e: AlertEvent): { title: string; color: string } {
@@ -82,20 +64,12 @@ export default function AlertDetail() {
   const canUpdate = can("alerts:update");
   const primary = a.transactions.filter((t) => t.role === "primary");
   const as = firstPrimary?.assessment ?? null;
-  const tau = overview?.model?.threshold;
   const graphPatterns = a.patterns.filter((p) => p.category === "graph").length;
   const temporalPatterns = a.patterns.filter((p) => p.category === "temporal").length;
-  const parts = as
-    ? [
-        { label: "Modèle IA", v: as.ml_component, color: "#4f46e5",
-          note: as.ml_probability != null ? `probabilité ${fmtNum(as.ml_probability, 2)}${tau != null ? ` pour un seuil de décision de ${fmtNum(tau, 2)}` : ""}` : "règles de repli (aucun modèle actif)" },
-        { label: "Structure du graphe", v: as.graph_score, color: "#4f46e5",
-          note: graphPatterns ? `${graphPatterns} motif(s) relationnel(s) impliquant ces opérations` : "aucun motif relationnel impliquant cette opération" },
-        { label: "Comportement temporel", v: as.temporal_score, color: "#4f46e5",
-          note: temporalPatterns ? `${temporalPatterns} motif(s) temporel(s)` : "aucun motif temporel" },
-        { label: "Atypicité", v: as.anomaly_score, color: "#b45309", note: "détection d'anomalies non supervisée" },
-      ]
-    : [];
+  const notes = {
+    graph: graphPatterns ? `${graphPatterns} motif(s) relationnel(s) impliquant ces opérations` : "aucun motif relationnel impliquant cette opération",
+    temporal: temporalPatterns ? `${temporalPatterns} motif(s) temporel(s)` : "aucun motif temporel",
+  };
   const lastNotif = a.notifications.find((n) => n.channel === "sms") ?? a.notifications[0];
   const tx = txd.data;
 
@@ -160,22 +134,7 @@ export default function AlertDetail() {
               <p className="text-xs text-muted">{primary.length} opération(s) principale(s) · {a.transactions.length - primary.length} liée(s) · {a.accounts.length} compte(s)</p>
             </div>
           </div>
-          {parts.length > 0 && (
-            <div className="flex flex-col gap-3.5">
-              {parts.map((p, i) => (
-                <div key={p.label}>
-                  <div className="flex justify-between text-[13px]">
-                    <span className="font-medium">{p.label}</span>
-                    <span className="font-mono text-ink-3">{fmtNum(p.v, 2)}</span>
-                  </div>
-                  <div className="mt-[7px] h-2 overflow-hidden rounded-full bg-[#f1f2f6]">
-                    <div className="fg-growx h-full rounded-full" style={{ width: `${Math.max(2, p.v * 100)}%`, background: p.color, ...delay(0.3 + i * 0.08) }} />
-                  </div>
-                  <p className="mt-1 text-xs text-muted">{p.note}</p>
-                </div>
-              ))}
-            </div>
-          )}
+          {as && <ScoreBreakdown a={as} threshold={overview?.model?.threshold} notes={notes} />}
           {tx && (
             <div className="grid grid-cols-2 gap-3 border-t border-rule-2 pt-[18px]">
               {([
@@ -200,17 +159,7 @@ export default function AlertDetail() {
           {/* pourquoi */}
           <article className={CARD} style={delay(0.12)}>
             <h2 className="mb-4 font-display text-xl">Pourquoi cette alerte ?</h2>
-            <div className="flex flex-col gap-2.5">
-              {a.reasons.map((r, i) => {
-                const c = classify(r, a.patterns);
-                return (
-                  <div key={i} className="fg-rise flex items-start gap-3 rounded-[18px] bg-[#fafbfc] px-3.5 py-3" style={delay(0.2 + i * 0.06)}>
-                    <span className={`min-w-[78px] shrink-0 rounded-full px-2.5 py-1 text-center text-xs font-semibold ${KIND_STYLE[c.kind]}`}>{c.kind}</span>
-                    <span className="text-sm leading-[1.45]">{c.text}</span>
-                  </div>
-                );
-              })}
-            </div>
+            <ReasonList reasons={reasonsFromText(a.reasons, a.patterns)} />
           </article>
 
           <section className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
@@ -333,17 +282,8 @@ export default function AlertDetail() {
           (a.patterns.length === 0 ? (
             <Empty title="Aucun motif associé" hint="Cette alerte provient du score du modèle sur une opération isolée." />
           ) : (
-            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
-              {a.patterns.map((p) => (
-                <div key={p.id} className="rounded-[20px] bg-[#fafbfc] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold">{p.label}</p>
-                    <span className="font-mono text-xs text-muted">sévérité {fmtNum(p.severity)} · {p.tx_count} op.</span>
-                  </div>
-                  <p className="mt-1 text-sm text-ink-3">{p.description}</p>
-                  <Link to={`/motifs/${p.id}`} className="mt-2 inline-block text-xs font-semibold text-guilloche">Détail du motif</Link>
-                </div>
-              ))}
+            <div className="flex flex-col gap-2.5">
+              {a.patterns.map((p, i) => <PatternCard key={p.id} p={p} i={i} />)}
             </div>
           ))}
         {tab === "notifications" &&

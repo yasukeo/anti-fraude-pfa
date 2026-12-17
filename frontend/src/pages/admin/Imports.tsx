@@ -1,4 +1,4 @@
-import { Upload } from "lucide-react";
+import { FileUp, Upload } from "lucide-react";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { api, useApi } from "../../api";
 import { useAuth } from "../../auth";
@@ -46,7 +46,7 @@ function Report({ job }: { job: ImportJob }) {
   return (
     <div className="grid gap-4 text-sm md:grid-cols-3">
       <div>
-        <p className="eyebrow mb-1 text-muted">Contenu</p>
+        <p className="mb-1.5 text-[13px] font-medium text-ink-3">Contenu</p>
         {r.stats && (
           <ul className="space-y-0.5">
             <li>Pas {r.stats.step_min} → {r.stats.step_max}</li>
@@ -57,7 +57,7 @@ function Report({ job }: { job: ImportJob }) {
         )}
       </div>
       <div>
-        <p className="eyebrow mb-1 text-muted">Lignes rejetées</p>
+        <p className="mb-1.5 text-[13px] font-medium text-ink-3">Lignes rejetées</p>
         {Object.keys(r.rejection_reasons ?? {}).length === 0 ? (
           <p className="text-muted">Aucune.</p>
         ) : (
@@ -72,7 +72,7 @@ function Report({ job }: { job: ImportJob }) {
         )}
       </div>
       <div>
-        <p className="eyebrow mb-1 text-muted">Avertissements de cohérence</p>
+        <p className="mb-1.5 text-[13px] font-medium text-ink-3">Avertissements de cohérence</p>
         <ul className="space-y-0.5">
           {Object.entries(r.warnings ?? {}).map(([k, v]) => (
             <li key={k} className={v ? "" : "text-muted"}>{WARNINGS[k] ?? k} : <span className="font-mono">{fmtInt(v)}</span></li>
@@ -132,7 +132,16 @@ export default function Imports() {
       <div className="space-y-5">
         <Card title="Nouvel import">
           <form onSubmit={submit} className="flex flex-wrap items-center gap-4">
-            <input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm file:mr-3 file:rounded file:border file:border-rule file:bg-sheet file:px-3 file:py-1.5 file:text-sm" />
+            <label className="group flex min-w-[320px] flex-[1_1_360px] cursor-pointer items-center gap-4 rounded-[22px] border-2 border-dashed border-rule bg-[#fafbfc] px-5 py-4 transition-colors hover:border-guilloche-3 hover:bg-mint focus-within:border-guilloche">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-mint text-accent-dark transition-colors group-hover:bg-white">
+                <FileUp className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{file ? file.name : "Choisir un fichier CSV"}</span>
+                <span className="block text-xs text-muted">{file ? `${(file.size / 1024 / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo` : "Format PaySim · colonnes décrites ci-dessus"}</span>
+              </span>
+              <input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
+            </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={analyze} onChange={(e) => setAnalyze(e.target.checked)} className="accent-guilloche" />
               Lancer l'analyse complète après l'import

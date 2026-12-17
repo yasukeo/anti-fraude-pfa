@@ -2,7 +2,8 @@ import { BrainCircuit } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, useApi } from "../../api";
 import { useAuth } from "../../auth";
-import { BarRow, Button, Card, ErrorBox, Loading, PageHeader, Select, Table } from "../../components/ui";
+import { Ring } from "../../components/motion";
+import { BarRow, Button, Card, ErrorBox, Loading, PageHeader, Select, StatCard, Table } from "../../components/ui";
 import { fmtDate, fmtInt, fmtNum, fmtPct } from "../../format";
 
 interface Metrics {
@@ -103,23 +104,34 @@ export default function Models() {
         <Card><p className="text-sm text-muted">Aucun modèle entraîné.</p></Card>
       ) : (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-rule bg-rule md:grid-cols-4">
-            {[
-              ["Modèle retenu", report.selected_model],
-              ["Seuil de décision", fmtNum(report.threshold, 4)],
-              ["Données", `${fmtInt(report.dataset.rows)} opérations · ${fmtPct(report.dataset.fraud_rate, 2)} de fraude`],
-              ["Découpage (pas)", `entraînement ${report.dataset.split.train.join("–")} · test ${report.dataset.split.test.join("–")}`],
-            ].map(([k, v]) => (
-              <div key={k} className="bg-sheet px-4 py-3">
-                <p className="eyebrow text-muted">{k}</p>
-                <p className="mt-1 font-mono text-sm">{v}</p>
-              </div>
-            ))}
-          </div>
+          {(() => {
+            const best = report.comparison.find((c) => c.name === report.selected_model);
+            return (
+              <section className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
+                <article className="fg-rise flex flex-wrap items-center justify-around gap-4 rounded-[28px] border border-rule bg-sheet p-6">
+                  {best &&
+                    ([["precision", "Précision", "#4f46e5"], ["recall", "Rappel", "#b45309"], ["f1", "F1", "#067647"]] as const).map(([k, lbl, color]) => (
+                      <div key={k} className="flex flex-col items-center gap-2">
+                        <Ring value={best.test[k]} size={96} stroke={8} color={color}>
+                          <span className="font-display text-[18px]">{fmtPct(best.test[k], 1)}</span>
+                        </Ring>
+                        <span className="text-[13px] text-ink-3">{lbl}</span>
+                      </div>
+                    ))}
+                </article>
+                <div className="grid grid-cols-2 gap-4">
+                  <StatCard i={0} label="Modèle retenu" value={<span className="font-mono text-[20px]">{report.selected_model}</span>} tag="max. PR-AUC validation" tagCls="bg-mint text-accent-dark" />
+                  <StatCard i={1} label="Seuil de décision" value={fmtNum(report.threshold, 3)} tag="max. F1 validation" />
+                  <StatCard i={2} label="Données" value={fmtInt(report.dataset.rows)} tag={`${fmtPct(report.dataset.fraud_rate, 2)} de fraude`} tagCls="bg-stamp-soft text-stamp" />
+                  <StatCard i={3} label="Découpage chronologique" value={<span className="text-[18px]">{report.dataset.split.train.join("–")} → {report.dataset.split.test.join("–")}</span>} tag="entraînement → test (pas)" />
+                </div>
+              </section>
+            );
+          })()}
           <Card title={`Comparaison des approches — ensemble de test (version du ${fmtDate(report.created_at)})`} bodyClass="p-0">
             <Table head={["Approche", "Famille", "Variables", "Précision", "Rappel", "F1", "PR-AUC", "ROC-AUC", "Taux d'alerte"]}>
               {report.comparison.map((c) => (
-                <tr key={c.name} className={c.name === report.selected_model ? "bg-mint/60 font-semibold" : c.deployable ? "" : "text-muted"}>
+                <tr key={c.name} className={c.name === report.selected_model ? "bg-mint font-semibold [&>td:first-child]:rounded-l-2xl [&>td:last-child]:rounded-r-2xl" : c.deployable ? "" : "text-muted"}>
                   <td title={c.description} className="font-mono text-xs">{c.name}</td>
                   <td className="text-xs">{FAMILY[c.family] ?? c.family}</td>
                   <td className="text-xs">{c.feature_groups.map((g) => ({ transactional: "T", temporal: "Tm", relational: "R", post_transaction: "post" })[g] ?? g).join(" + ")}</td>

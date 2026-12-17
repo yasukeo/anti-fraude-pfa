@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import { qs, useApi } from "../api";
 import { usePeriodPresets } from "../auth";
-import { AccountLink, Card, Empty, ErrorBox, Input, LevelBadge, Loading, PageHeader, Pagination, ScoreCell, Select, Table, TxLink, TypeTag } from "../components/ui";
+import { AccountLink, Button, Empty, ErrorBox, LevelBadge, Loading, PageHeader, Pagination, PillInput, PillSelect, ScoreCell, SearchPill, Table, TxLink, TypeTag, pillField } from "../components/ui";
 import { TYPE_LABELS, fmtAmount, fmtDate } from "../format";
 import type { Page, Tx } from "../types";
 
@@ -36,11 +36,11 @@ export default function Transactions() {
   };
 
   return (
-    <>
+    <div className="flex flex-col gap-[22px]">
       <PageHeader eyebrow="Consultation" title="Transactions" subtitle="Recherchez une opération par référence ou par compte, filtrez par type, niveau de risque, montant et période." />
-      <Card bodyClass="p-0">
+      <section className="fg-rise flex min-w-0 flex-col gap-4 rounded-[28px] border border-rule bg-sheet p-5" style={{ animationDelay: "0.06s" }}>
         <form
-          className="grid grid-cols-2 gap-3 border-b border-rule-2 px-4 py-3 md:grid-cols-4 xl:grid-cols-8"
+          className="flex flex-wrap items-center gap-2.5"
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -54,29 +54,29 @@ export default function Transactions() {
             setSp(next, { replace: true });
           }}
         >
-          <Input name="q" defaultValue={get("q")} placeholder="TX… ou compte C…/M…" aria-label="Référence ou compte" className="col-span-2" />
-          <Select aria-label="Type" value={get("type")} onChange={(e) => set("type", e.target.value)}>
-            <option value="">Tous types</option>
+          <SearchPill name="q" defaultValue={get("q")} placeholder="Référence ou compte C…/M…" aria-label="Référence ou compte" className="flex-[1_1_260px]" />
+          <PillSelect label="Type" value={get("type")} onChange={(e) => set("type", e.target.value)}>
+            <option value="">Tous</option>
             {Object.entries(TYPE_LABELS).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
-          </Select>
-          <Select aria-label="Niveau de risque" value={get("risk_level")} onChange={(e) => set("risk_level", e.target.value)}>
-            <option value="">Tous niveaux</option>
+          </PillSelect>
+          <PillSelect label="Risque" value={get("risk_level")} onChange={(e) => set("risk_level", e.target.value)}>
+            <option value="">Tous</option>
             <option value="high">Élevé</option>
             <option value="medium">Modéré</option>
             <option value="medium,high">Modéré et élevé</option>
             <option value="low">Faible</option>
-          </Select>
-          <Input name="min_amount" type="number" min={0} defaultValue={get("min_amount")} placeholder="Montant min." aria-label="Montant minimum" />
-          <Input name="max_amount" type="number" min={0} defaultValue={get("max_amount")} placeholder="Montant max." aria-label="Montant maximum" />
-          <Select aria-label="Période" value={period} onChange={(e) => set("period", e.target.value)}>
+          </PillSelect>
+          <PillInput label="Montant" name="min_amount" type="number" min={0} defaultValue={get("min_amount")} placeholder="min." className="w-28" />
+          <input name="max_amount" type="number" min={0} defaultValue={get("max_amount")} placeholder="max." aria-label="Montant maximum" className={`${pillField} w-28`} />
+          <PillSelect label="Période" value={period} onChange={(e) => set("period", e.target.value)}>
             {presets.map((x) => (
               <option key={x.key} value={x.key}>{x.key === "all" ? "Toute la période" : `Dernières ${x.label}`}</option>
             ))}
-          </Select>
-          <Select
-            aria-label="Tri"
+          </PillSelect>
+          <PillSelect
+            label="Tri"
             value={`${params.sort}:${params.order}`}
             onChange={(e) => {
               const [s, o] = e.target.value.split(":");
@@ -91,10 +91,10 @@ export default function Transactions() {
             <option value="step:asc">Plus anciennes</option>
             <option value="risk:desc">Score décroissant</option>
             <option value="amount:desc">Montant décroissant</option>
-          </Select>
-          <button type="submit" className="sr-only">Rechercher</button>
+          </PillSelect>
+          <Button tone="primary" size="sm" type="submit" className="h-10">Rechercher</Button>
         </form>
-        {res.error && <div className="p-4"><ErrorBox message={res.error} onRetry={res.reload} /></div>}
+        {res.error && <ErrorBox message={res.error} onRetry={res.reload} />}
         {res.loading && !res.data && <Loading />}
         {res.data && res.data.items.length === 0 && <Empty title="Aucune transaction ne correspond" hint="Vérifiez la référence saisie ou élargissez la période." />}
         {res.data && res.data.items.length > 0 && (
@@ -114,10 +114,12 @@ export default function Transactions() {
                 </tr>
               ))}
             </Table>
-            <Pagination page={page} pageSize={50} total={res.data.total} onPage={(n) => set("page", String(n))} />
+            <div className="-mx-5 -mb-5">
+              <Pagination page={page} pageSize={50} total={res.data.total} onPage={(n) => set("page", String(n))} />
+            </div>
           </>
         )}
-      </Card>
-    </>
+      </section>
+    </div>
   );
 }

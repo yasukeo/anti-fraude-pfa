@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Plus, SendHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { MessageSquareText, Plus, SendHorizontal, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, useApi } from "../api";
@@ -41,10 +41,10 @@ function RefChip({ id }: { id: string }) {
   return <AccountLink id={id} />;
 }
 
-function SentinelleIcon({ className = "h-10 w-10" }: { className?: string }) {
+function AssistantIcon({ className = "h-10 w-10" }: { className?: string }) {
   return (
-    <span className={clsx("grid shrink-0 place-items-center rounded-[14px] bg-gradient-to-br from-[#6366f1] to-guilloche", className)}>
-      <Sparkles className="h-[50%] w-[50%] text-white" strokeWidth={2} aria-hidden="true" />
+    <span className={clsx("grid shrink-0 place-items-center rounded-[14px] bg-guilloche", className)}>
+      <MessageSquareText className="h-[50%] w-[50%] text-white" strokeWidth={2} aria-hidden="true" />
     </span>
   );
 }
@@ -178,9 +178,9 @@ export default function Assistant() {
       <section className="fg-rise flex h-[calc(100vh-88px)] min-h-[520px] min-w-0 flex-[999_1_520px] flex-col overflow-hidden rounded-[28px] border border-rule bg-sheet" style={{ animationDelay: "0.06s" }}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule-2 px-6 py-[18px]">
           <div className="flex items-center gap-3">
-            <SentinelleIcon />
+            <AssistantIcon />
             <div>
-              <h1 className="font-display text-lg">Sentinelle</h1>
+              <h1 className="font-display text-lg">Assistant d'investigation</h1>
               <p className="text-xs text-muted">Consulte les données que votre profil peut voir et cite ses sources</p>
             </div>
           </div>
@@ -194,7 +194,7 @@ export default function Assistant() {
         <div className="scroll-thin flex flex-1 flex-col gap-[18px] overflow-y-auto bg-[#fafbfc] p-6">
           {messages.length === 0 && !busy && (
             <div className="m-auto max-w-xl py-6 text-center">
-              <SentinelleIcon className="fg-float mx-auto h-14 w-14 rounded-[18px]" />
+              <AssistantIcon className="mx-auto h-14 w-14 rounded-[18px]" />
               <p className="mt-4 font-display text-xl">Que voulez-vous examiner ?</p>
               <p className="mt-1 text-sm text-muted">Transactions, alertes, comptes, motifs ou évolution dans le temps.</p>
               <div className="mt-5 flex flex-col gap-2">
@@ -221,7 +221,7 @@ export default function Assistant() {
                 <span className="fg-dot" style={{ animationDelay: "0.15s" }} />
                 <span className="fg-dot" style={{ animationDelay: "0.3s" }} />
               </span>
-              Sentinelle consulte les données…
+              L'assistant consulte les données…
             </div>
           )}
           <div ref={bottom} />

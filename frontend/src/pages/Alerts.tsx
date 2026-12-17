@@ -2,7 +2,7 @@ import { ChevronRight, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { qs, useApi } from "../api";
 import { Ring } from "../components/motion";
-import { Empty, ErrorBox, Loading, PageHeader, Pagination, Segmented, StatusBadge } from "../components/ui";
+import { Empty, ErrorBox, Loading, PageHeader, Pagination, Segmented, StatCard, StatusBadge, pillField } from "../components/ui";
 import { LEVEL_COLORS, PATTERN_LABELS, fmtAmount, fmtCompact, fmtDate, fmtInt, fmtPct, levelOf } from "../format";
 import type { AlertRow, Page } from "../types";
 
@@ -16,21 +16,9 @@ const STATUS_FILTERS = [
   { key: "", label: "Toutes" },
 ];
 const SOFT = { high: "#fdecec", medium: "#fef3e2", low: "#e7f6ee" } as const;
-const pill = "h-10 rounded-full border border-rule bg-white px-3.5 text-[13px] text-ink focus:border-guilloche focus:outline-none focus:ring-4 focus:ring-guilloche/15";
+const pill = pillField;
 
 interface Summary { count: number; total_amount: number; status_counts: Record<string, number> }
-
-function Stat({ label, value, tag, tagCls, i }: { label: string; value: string; tag: string; tagCls: string; i: number }) {
-  return (
-    <div className="fg-rise rounded-[24px] border border-rule bg-sheet px-5 py-[18px]" style={{ animationDelay: `${0.06 + i * 0.05}s` }}>
-      <p className="text-[13px] text-muted">{label}</p>
-      <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
-        <span className="font-display text-[30px] leading-none tabular">{value}</span>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tagCls}`}>{tag}</span>
-      </div>
-    </div>
-  );
-}
 
 function AlertCard({ a, i }: { a: AlertRow; i: number }) {
   const lvl = levelOf(a.risk_score);
@@ -104,10 +92,10 @@ export default function Alerts() {
 
       {sum.data && (
         <section className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
-          <Stat i={0} label="À traiter" value={fmtInt(pending)} tag={fmtPct(pending / Math.max(1, total), 0)} tagCls="bg-stamp-soft text-stamp" />
-          <Stat i={1} label="En cours d'analyse" value={fmtInt(sc.in_progress ?? 0)} tag="prises en charge" tagCls="bg-[#f1f2f6] text-ink-3" />
-          <Stat i={2} label="Confirmées" value={fmtInt(sc.confirmed ?? 0)} tag="décision humaine" tagCls="bg-[#f1f2f6] text-ink-3" />
-          <Stat i={3} label="Montant concerné" value={fmtCompact(sum.data.total_amount)} tag={`${fmtInt(total)} alertes`} tagCls="bg-ochre-soft text-ochre" />
+          <StatCard i={0} label="À traiter" value={fmtInt(pending)} tag={fmtPct(pending / Math.max(1, total), 0)} tagCls="bg-stamp-soft text-stamp" />
+          <StatCard i={1} label="En cours d'analyse" value={fmtInt(sc.in_progress ?? 0)} tag="prises en charge" tagCls="bg-[#f1f2f6] text-ink-3" />
+          <StatCard i={2} label="Confirmées" value={fmtInt(sc.confirmed ?? 0)} tag="décision humaine" tagCls="bg-[#f1f2f6] text-ink-3" />
+          <StatCard i={3} label="Montant concerné" value={fmtCompact(sum.data.total_amount)} tag={`${fmtInt(total)} alertes`} tagCls="bg-ochre-soft text-ochre" />
         </section>
       )}
 
