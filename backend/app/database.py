@@ -48,3 +48,15 @@ def init_db() -> None:
     from app import models  # noqa: F401  (enregistre les tables)
 
     Base.metadata.create_all(bind=engine)
+    _migrate()
+
+
+def _migrate() -> None:
+    """Migrations légères des bases existantes (ajout de colonnes, sans perte de données)."""
+    from sqlalchemy import inspect, text
+
+    cols = {c["name"] for c in inspect(engine).get_columns("users")}
+    if "account_id" not in cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE users ADD COLUMN account_id VARCHAR(40)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_users_account_id ON users (account_id)"))

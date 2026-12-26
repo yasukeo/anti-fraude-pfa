@@ -13,10 +13,11 @@ import smtplib
 from datetime import datetime
 from email.message import EmailMessage
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.models import Account, Alert, AlertEvent, Notification, Transaction
+from app.models import Account, Alert, AlertEvent, Notification, Transaction, User
 from app.services.app_settings import get_section
 from app.services.detection_types import fmt_amount
 
@@ -70,6 +71,41 @@ def _deliver(n: Notification) -> None:
             f"À : {n.recipient}\n\n{n.body}\n", encoding="utf-8")
 
 
+def push_payload(alert: Alert, tx: Transaction | None, body: str) -> dict:
+    """Contenu d'une notification d'urgence (affichée par l'application client)."""
+    return {
+        "title": "Alerte de sécurité : opération à vérifier",
+        "body": body,
+        "ref": alert.alert_ref,
+        "amount": tx.amount if tx else None,
+        "url": f"/alertes/{alert.alert_ref}",
+        "urgent": True,
+    }
+
+
+def _push_to_client_app(db: Session, alert: Alert, acc: Account, tx: Transaction | None,
+                        body: str) -> list[Notification]:
+    """Alerte d'urgence sur les appareils du titulaire, s'il utilise l'application client."""
+    from app.services.notifications import push
+
+    out = []
+    clients = db.scalars(select(User).where(User.role == "client", User.account_id == acc.id,
+                                            User.is_active.is_(True)))
+    for user in clients:
+        ok, total = push.send_to_user(db, user.id, push_payload(alert, tx, body))
+        if total == 0:
+            continue
+        n = Notification(alert_id=alert.id, account_id=acc.id, channel="push",
+                         recipient=f"application client ({total} appareil(s))", subject=None,
+                         body=body, status="sent" if ok else "failed",
+                         error=None if ok else "aucun appareil n'a accepté la notification")
+        if ok:
+            n.sent_at = datetime.now()
+        db.add(n)
+        out.append(n)
+    return out
+
+
 def notify_alert(db: Session, alert: Alert, primary_txs: list[Transaction],
                  force: bool = False, username: str | None = None) -> list[Notification]:
     """Notifie les titulaires des comptes émetteurs des transactions signalées."""
@@ -102,6 +138,7 @@ def notify_alert(db: Session, alert: Alert, primary_txs: list[Transaction],
                 n.status, n.error = "failed", str(exc)
             db.add(n)
             sent.append(n)
+        sent.extend(_push_to_client_app(db, alert, acc, tx, sms_body))
     if sent:
         ok = sum(1 for n in sent if n.status == "sent")
         db.add(AlertEvent(

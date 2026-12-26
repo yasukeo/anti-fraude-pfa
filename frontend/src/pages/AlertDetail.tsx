@@ -36,6 +36,10 @@ function eventView(e: AlertEvent): { title: string; color: string } {
       return { title: "Observation ajoutée", color: "#344054" };
     case "notification":
       return { title: "Client notifié", color: "#067647" };
+    case "client_response":
+      return e.comment?.includes("NE reconnaît PAS")
+        ? { title: "Le client ne reconnaît pas l'opération", color: "#d92d20" }
+        : { title: "Le client reconnaît l'opération", color: "#067647" };
     default: {
       const to = e.to_status as AlertStatus;
       const color = to === "confirmed" ? "#c81e1e" : to === "in_progress" ? "#b45309" : to === "new" ? "#4f46e5" : "#5d6679";

@@ -1,4 +1,4 @@
-export type Role = "admin" | "analyst";
+export type Role = "admin" | "analyst" | "client";
 export type Level = "low" | "medium" | "high";
 export type AlertStatus = "new" | "in_progress" | "confirmed" | "rejected" | "closed";
 
@@ -12,6 +12,7 @@ export interface User {
   created_at: string | null;
   last_login_at: string | null;
   permissions: string[];
+  account_id?: string | null;
 }
 
 export interface Page<T> {

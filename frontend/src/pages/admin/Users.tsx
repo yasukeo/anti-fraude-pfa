@@ -5,12 +5,13 @@ import { Button, Card, ErrorBox, Field, Input, Loading, PageHeader, Select, Tabl
 import { fmtDate } from "../../format";
 import type { Role, User } from "../../types";
 
-const ROLE_LABELS: Record<Role, string> = { admin: "Administrateur", analyst: "Analyste" };
+const ROLE_LABELS: Record<Role, string> = { admin: "Administrateur", analyst: "Analyste", client: "Client" };
+const EMPTY_FORM = { username: "", full_name: "", email: "", role: "analyst", password: "", account_id: "" };
 
 export default function Users() {
   const { user: me } = useAuth();
   const users = useApi<User[]>("/users");
-  const [form, setForm] = useState({ username: "", full_name: "", email: "", role: "analyst", password: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -19,9 +20,12 @@ export default function Users() {
     setError(null);
     setNotice(null);
     try {
-      await api("/users", { method: "POST", json: { ...form, email: form.email || null } });
+      await api("/users", {
+        method: "POST",
+        json: { ...form, email: form.email || null, account_id: form.role === "client" ? form.account_id.trim() : null },
+      });
       setNotice(`Compte « ${form.username} » créé.`);
-      setForm({ username: "", full_name: "", email: "", role: "analyst", password: "" });
+      setForm(EMPTY_FORM);
       users.reload();
     } catch (err) {
       setError((err as Error).message);
@@ -44,7 +48,7 @@ export default function Users() {
 
   return (
     <>
-      <PageHeader eyebrow="Administration" title="Utilisateurs et rôles" subtitle="L'administrateur gère la plateforme ; l'analyste exploite les résultats et traite les alertes." />
+      <PageHeader eyebrow="Administration" title="Utilisateurs et rôles" subtitle="L'administrateur gère la plateforme ; l'analyste traite les alertes ; le client, rattaché à son compte bancaire, utilise l'application client." />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card bodyClass="p-0">
           {error && <div className="p-4"><ErrorBox message={error} /></div>}
@@ -55,7 +59,10 @@ export default function Users() {
               {users.data.map((u) => (
                 <tr key={u.id}>
                   <td className="font-mono text-xs">{u.username}</td>
-                  <td>{u.full_name}<span className="block text-xs text-muted">{u.email}</span></td>
+                  <td>
+                    {u.full_name}
+                    <span className="block text-xs text-muted">{u.role === "client" ? `Compte ${u.account_id}` : u.email}</span>
+                  </td>
                   <td>
                     <Select
                       value={u.role}
@@ -97,8 +104,14 @@ export default function Users() {
               <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
                 <option value="analyst">Analyste</option>
                 <option value="admin">Administrateur</option>
+                <option value="client">Client</option>
               </Select>
             </Field>
+            {form.role === "client" && (
+              <Field label="Compte bancaire" hint="Identifiant du compte client, par exemple C1039979813.">
+                <Input required pattern="C[0-9]+" value={form.account_id} onChange={(e) => setForm({ ...form, account_id: e.target.value })} />
+              </Field>
+            )}
             <Field label="Mot de passe initial" hint="8 caractères minimum.">
               <Input type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
             </Field>

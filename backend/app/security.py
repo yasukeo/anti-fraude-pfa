@@ -14,12 +14,14 @@ from app.config import get_settings
 from app.database import get_db
 from app.models import User
 
-ROLES = ("admin", "analyst")
+ROLES = ("admin", "analyst", "client")
 
 # Matrice des autorisations (section 5.1 du cahier des charges).
 # L'administrateur gère la plateforme ; l'analyste exploite les résultats et traite les
-# alertes. Le client bancaire n'a pas de compte : il reçoit seulement des notifications.
+# alertes. Le client bancaire n'accède qu'à son espace (application client) : ses propres
+# opérations, ses alertes, sa réponse aux alertes et ses notifications d'urgence.
 PERMISSIONS: dict[str, set[str]] = {
+    "client": {"client:self"},
     "admin": {
         "users:manage", "settings:manage", "data:import", "audit:read", "models:manage",
         "analysis:run", "dashboard:read", "transactions:read", "alerts:read", "graph:read",

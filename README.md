@@ -87,6 +87,31 @@ nettoyage des données, variables et test de non-fuite, modèles (découpage chr
 temporelle, courbes, SHAP, analyse des erreurs), graphes et analyse temporelle, étude IBM AML. Les figures
 sont exportées dans `docs/figures/`. Voir [`notebooks/README.md`](notebooks/README.md).
 
+### Application client (alertes d'urgence sur le téléphone)
+
+Une application web installable (PWA), réservée aux clients de la banque, dans [`client-app/`](client-app/).
+Le client y consulte ses opérations, reçoit une **notification d'urgence** dès qu'une alerte concerne son
+compte (Web Push, notification persistante avec vibration) et répond « C'est bien moi » ou « Ce n'est pas
+moi ». Sa réponse apparaît dans l'historique de l'alerte, côté analyste.
+
+Elle parle à une **API séparée** (`app.client_main`, port 8001) qui n'expose que l'espace client : la mettre
+en ligne ne publie ni l'administration ni les outils d'investigation. Les comptes clients ne peuvent pas se
+connecter à la plateforme interne, et inversement.
+
+```bash
+# backend : API client
+cd backend && .venv\Scripts\python -m uvicorn app.client_main:app --port 8001
+# créer le client de démonstration (client / Client123!), relié au compte d'une alerte ouverte
+.venv\Scripts\python -m scripts.create_client [--account C771213975]
+# application client : http://localhost:5174
+cd client-app && npm install && npm run dev
+```
+
+Un administrateur peut aussi créer un client depuis Administration → Utilisateurs (rôle « Client » et
+numéro de compte). Les notifications exigent HTTPS (sauf sur `localhost`). Sur iPhone, iOS 16.4 ou plus est
+nécessaire et l'application doit d'abord être ajoutée à l'écran d'accueil. Pour la mise en ligne :
+`client-app/` se déploie tel quel sur Vercel (variable `VITE_API_URL` = adresse publique de l'API client).
+
 ---
 
 ## 2. Correspondance avec le cahier des charges

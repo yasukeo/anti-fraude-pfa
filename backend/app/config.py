@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     secret_key: str = ""
     access_token_expire_minutes: int = 480
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    # Application client (API séparée, seule exposée à Internet lors d'un hébergement).
+    client_cors_origins: list[str] = ["http://localhost:5174", "http://127.0.0.1:5174"]
+    client_cors_origin_regex: str | None = r"https://.*\.vercel\.app"
 
     # Données : date correspondant au pas 0 (1 pas = 1 heure).
     dataset_start: datetime = datetime(2026, 1, 1)
