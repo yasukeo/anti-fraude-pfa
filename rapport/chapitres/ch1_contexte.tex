@@ -1,45 +1,66 @@
 % =====================================================================
-%  Chapitre 1 — Contexte général et cadrage du projet
+%  Chapitre 1 — Contexte du projet et étude de l'existant
 % =====================================================================
-\chapter{Contexte général et cadrage du projet}
+\chapter{Contexte du projet et étude de l'existant}
 \label{chap-contexte}
-\ouverture{Ce chapitre situe le projet dans son contexte, formule la problématique à laquelle il
-répond et précise les objectifs fixés par le cahier des charges. Il présente ensuite les acteurs de la
-plateforme, les contraintes qui ont orienté nos choix et la démarche de travail adoptée.}
+\ouverture{Ce chapitre situe le projet dans son contexte : la digitalisation des transactions bancaires
+et les formes de fraude qu'elle favorise. Il formule ensuite la problématique, étudie les solutions
+existantes, compare leurs approches et en dégage les limites, avant de présenter la solution proposée,
+ses objectifs et la méthodologie de gestion du projet.}
 
 % ---------------------------------------------------------------------
-\section{Contexte général}
+\section{Contexte du projet}
 
-La transformation numérique du secteur bancaire a accru le volume, la diversité et la vitesse des
-transactions. Une opération frauduleuse peut désormais être exécutée, puis ses fonds dispersés vers
-d'autres comptes, en quelques minutes. La fraude prend des formes variées : prise de contrôle d'un
-compte suivie de son vidage, transferts inhabituels, mouvements rapides de fonds entre plusieurs
-comptes, réseaux de comptes interconnectés servant à brouiller l'origine des fonds. Ces dernières
-formes relèvent du blanchiment de capitaux, dont la détection repose sur la reconnaissance de
-structures de flux plutôt que sur des opérations isolées~\cite{altman2023aml}.
-
-Les dispositifs classiques reposent sur des règles prédéfinies ou sur l'analyse individuelle de chaque
-transaction~\cite{bolton2002statistical}. Ils produisent de nombreuses alertes injustifiées dès que leurs
-seuils sont abaissés, et ils ne voient pas qu'une opération ordinaire en apparence s'inscrit dans un
-enchaînement suspect. Un compte peut ainsi recevoir en peu de temps plusieurs virements de comptes
-distincts, puis redistribuer aussitôt les sommes reçues : chacune de ces opérations est banale, leur
-succession constitue pourtant un indicateur de risque.
-
-Trois familles de techniques permettent de dépasser ces limites, et leur combinaison est au cœur du
-projet : l'\textbf{apprentissage automatique}, qui apprend les régularités des opérations
-frauduleuses ; l'\textbf{analyse des graphes transactionnels}, qui fait apparaître les structures
-relationnelles entre comptes ; l'\textbf{analyse temporelle}, qui tient compte de la succession et du
-rythme des opérations. Les grands modèles de langage y ajoutent une quatrième dimension : un assistant
-capable d'expliquer ces résultats en langage naturel.
+Ce projet de fin d'année s'inscrit dans la filière Intelligence artificielle et science des données de
+l'EMSI. Il répond à un cahier des charges proposé par \encadrant{}, qui demande de concevoir et de
+développer une plateforme intelligente de détection des fraudes bancaires, d'analyse temporelle des
+graphes transactionnels et d'assistance conversationnelle à l'investigation. L'objectif n'est pas de
+proposer un nouvel algorithme, mais de livrer une solution complète, techniquement justifiée et
+pleinement fonctionnelle, allant de l'exploitation des données jusqu'à la présentation interactive des
+résultats.
 
 % ---------------------------------------------------------------------
-\section{Problématique}
+\section{Digitalisation des transactions bancaires}
 
-La détection des fraudes est difficile : le volume des opérations est considérable (plus de 6,3 millions
-dans le jeu PaySim), les classes sont extrêmement déséquilibrées (0,13\,\% de fraudes), les
-comportements évoluent dans le temps, les interactions entre comptes sont complexes, et les résultats
-doivent rester compréhensibles par les analystes sans multiplier les fausses alertes. La problématique
-centrale du projet est formulée ainsi :
+La généralisation des services bancaires en ligne, des applications de paiement mobile et des virements
+instantanés a profondément transformé la gestion des opérations financières. Les transactions sont plus
+nombreuses, plus variées et surtout plus rapides : un virement est exécuté en quelques secondes, à toute
+heure, et peut être suivi immédiatement d'autres opérations.
+
+Cette évolution profite aux clients comme aux fraudeurs. Une opération frauduleuse peut désormais être
+exécutée, puis ses fonds dispersés vers d'autres comptes, avant même qu'un contrôle humain n'intervienne.
+Le volume des opérations rend par ailleurs impossible leur examen manuel : la détection doit être
+automatisée, et ne mobiliser les analystes que sur les cas réellement suspects.
+
+% ---------------------------------------------------------------------
+\section{Typologie des fraudes bancaires}
+
+Le cahier des charges vise deux grandes familles de comportements. La \textbf{fraude au paiement}
+correspond à l'utilisation illégitime d'un compte, le plus souvent après sa prise de contrôle par vol
+d'identifiants ou hameçonnage : un transfert inhabituel vide le compte, puis les fonds sont retirés.
+C'est le scénario simulé par le jeu PaySim~\cite{lopezrojas2016paysim}.
+
+Le \textbf{blanchiment de capitaux} vise à masquer l'origine de fonds illicites. Il se manifeste dans les
+données par des structures de flux entre comptes~\cite{altman2023aml} :
+\begin{itemize}[itemsep=0pt]
+  \item la \textbf{concentration}, lorsque de nombreux comptes transfèrent vers un même bénéficiaire ;
+  \item la \textbf{redistribution}, lorsqu'un compte disperse rapidement ce qu'il reçoit ;
+  \item les \textbf{cycles}, suites de transferts qui reviennent vers un compte déjà impliqué ;
+  \item les \textbf{chaînes}, successions de transferts traversant des comptes intermédiaires ;
+  \item les \textbf{interactions répétées} et les \textbf{rafales} d'opérations rapprochées.
+\end{itemize}
+Ces structures sont des indicateurs, non des preuves : un employeur qui verse des salaires réalise une
+redistribution parfaitement légitime, et un commerce reçoit naturellement des paiements de nombreux
+clients.
+
+% ---------------------------------------------------------------------
+\section{Problématique du projet}
+
+La détection des fraudes est difficile : le volume des opérations est considérable (6,36 millions dans
+PaySim), les classes sont extrêmement déséquilibrées (0,13\,\% de fraudes), les comportements évoluent
+dans le temps, les interactions entre comptes sont complexes, et les résultats doivent rester
+compréhensibles par les analystes sans multiplier les fausses alertes~\cite{bolton2002statistical}. La
+problématique centrale du projet est formulée ainsi :
 
 \begin{quote}
 \itshape Comment concevoir et développer une plateforme intelligente capable de détecter les
@@ -48,57 +69,153 @@ de l'analyse temporelle des graphes transactionnels et de faciliter leur interpr
 assistant conversationnel fondé sur l'intelligence artificielle ?
 \end{quote}
 
-Elle se décline en six questions, auxquelles les chapitres suivants répondent :
-\begin{enumerate}[label=Q\arabic*.,itemsep=0pt]
-  \item Comment exploiter les données transactionnelles pour repérer les opérations à risque ?
-  \item Comment représenter et analyser les interactions financières entre comptes ?
-  \item Comment intégrer l'évolution temporelle des transactions ?
-  \item Que les caractéristiques relationnelles et temporelles apportent-elles réellement à la détection ?
-  \item Comment combiner plusieurs sources d'information en alertes pertinentes et interprétables ?
-  \item Comment développer un assistant fiable, qui facilite l'investigation sans rien inventer ?
-\end{enumerate}
+Elle soulève plusieurs questions : comment repérer les opérations à risque, représenter les
+interactions entre comptes et intégrer leur évolution dans le temps ; ce que les informations
+relationnelles et temporelles apportent réellement ; comment combiner ces sources en alertes
+interprétables ; et comment concevoir un assistant qui facilite l'investigation sans rien inventer.
 
 % ---------------------------------------------------------------------
-\section{Objectifs et périmètre}
+\section{Étude de l'existant et des solutions existantes}
 
-L'objectif est de concevoir, développer et valider une plateforme web de détection et de suivi des
-fraudes, cohérente, techniquement justifiée et pleinement fonctionnelle, de l'exploitation des
-données jusqu'à la présentation interactive des résultats. Le cahier des charges la découpe en neuf
-modules : gestion des utilisateurs et des accès ; import et préparation des données ; détection par
-intelligence artificielle ; analyse des graphes ; analyse temporelle ; score de risque et alertes ;
-notification des clients ; assistant conversationnel ; tableau de bord.
+Les solutions de lutte contre la fraude se répartissent en cinq grandes catégories.
 
-Trois acteurs sont concernés. L'\textbf{administrateur} gère les utilisateurs, les imports, les
-analyses, les modèles et les paramètres, et consulte le journal d'audit. L'\textbf{analyste} consulte
-les transactions, les graphes et les analyses temporelles, traite les alertes et interroge l'assistant.
-Le \textbf{client bancaire}, enfin, n'a pas accès à la plateforme : il reçoit, par un canal simulé, un
-message prudent l'informant qu'une opération de son compte présente un risque.
+\textbf{Les systèmes à base de règles.} Encore très répandus dans les banques, ils traduisent
+l'expertise des analystes en conditions explicites : montant supérieur à un seuil, compte vidé,
+bénéficiaire récent, nombre maximal d'opérations par jour. Ils sont transparents et ne nécessitent pas
+de données étiquetées, mais ils sont rigides et produisent de nombreuses fausses alertes dès que leurs
+seuils sont abaissés.
+
+\textbf{Les plateformes commerciales de score par apprentissage automatique.} Des offres comme FICO
+Falcon Fraud Manager, historiquement fondée sur des réseaux de neurones pour la fraude aux cartes, SAS
+Fraud Management, Feedzai ou Featurespace ARIC, qui repose sur l'analyse comportementale adaptative,
+attribuent à chaque opération un score de risque en temps réel à partir du profil du client. Elles sont
+performantes et éprouvées, mais leur fonctionnement interne est propriétaire.
+
+\textbf{Les solutions de lutte anti-blanchiment et d'analyse de réseaux.} Des suites comme NICE
+Actimize, ou des outils d'investigation construits sur des bases orientées graphe, cherchent des
+structures suspectes entre comptes et accompagnent les déclarations réglementaires.
+
+\textbf{Les approches académiques.} La recherche compare apprentissage supervisé, détection
+d'anomalies~\cite{liu2008isolation} et réseaux de neurones sur graphes~\cite{kipf2017gcn,weber2019aml},
+y compris temporels~\cite{rossi2020tgn}, sur des jeux publics comme PaySim ou IBM AML~\cite{altman2023aml}.
+Ces travaux sont ouverts et reproductibles, mais restent le plus souvent des prototypes non intégrés.
+
+\textbf{Les assistants conversationnels.} Les grands modèles de langage~\cite{vaswani2017attention}
+permettent d'interroger des données en langage naturel. Leur principal risque est
+l'hallucination~\cite{ji2023hallucination}, que l'on limite en les ancrant dans des données réelles, soit
+par génération augmentée par recherche~\cite{lewis2020rag}, soit par l'appel d'outils
+dédiés~\cite{yao2023react,schick2023toolformer}.
 
 % ---------------------------------------------------------------------
-\section{Contraintes structurantes}
+\section{Analyse comparative des solutions}
 
-Plusieurs exigences du cahier des charges ont fortement orienté la conception :
-\begin{itemize}[itemsep=1pt]
-  \item \textbf{données autorisées} : uniquement des jeux publics ou synthétiques et des coordonnées
-        fictives, sans aucune donnée bancaire réelle ;
-  \item \textbf{intégrité chronologique} : une prédiction faite à un instant donné ne doit utiliser
-        aucune information postérieure, y compris pour les caractéristiques issues des graphes ;
-  \item \textbf{score explicite} : le score de risque doit avoir une signification claire et ne pas être
-        présenté comme une probabilité calibrée ;
-  \item \textbf{décision humaine} : seule une décision explicite d'un utilisateur autorisé confirme une
-        fraude ; l'assistant ne confirme rien et n'effectue aucune opération ;
-  \item \textbf{intégration} : les modèles doivent être exploitables depuis l'interface, sans se limiter
-        à des carnets d'analyse.
+Le \cref{tab-comparatif} compare ces catégories selon les critères du cahier des charges. Les
+appréciations portent sur les catégories et non sur un produit précis : les fonctionnalités des offres
+commerciales varient d'un éditeur et d'une version à l'autre.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparaison des catégories de solutions existantes}
+\label{tab-comparatif}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}YYYYL{2.1cm}@{}}
+\toprule
+\textbf{Catégorie} & \textbf{Relations entre comptes} & \textbf{Dimension temporelle} &
+\textbf{Explicabilité} & \textbf{Assistant} & \textbf{Accès} \\
+\midrule
+Règles métier & Non & Seuils de fréquence & Élevée & Non & Interne \\
+Plateformes de score & Partielle, selon l'offre & Profils comportementaux & Variable & Selon l'offre &
+Licence payante \\
+Anti-blanchiment, graphes & Oui & Partielle & Moyenne & Selon l'offre & Licence payante \\
+Approches académiques & Oui (GNN) & Oui (TGN) & Souvent faible & Non & Ouvert, prototypes \\
+\textbf{Solution proposée} & \textbf{Oui} & \textbf{Oui} & \textbf{Score détaillé, SHAP} &
+\textbf{Oui, sourcé} & \textbf{Ouvert, intégré} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Limites des solutions existantes}
+
+Quatre limites ressortent de cette étude. D'abord, les systèmes à règles et une partie des modèles de
+score examinent chaque opération \textbf{isolément} et peinent à reconnaître un comportement réparti sur
+plusieurs comptes et plusieurs heures. Ensuite, les solutions les plus complètes sont
+\textbf{propriétaires et coûteuses}, et leurs modèles se comportent comme des boîtes noires pour
+l'analyste. Les approches académiques les plus avancées, comme les réseaux de neurones sur graphes
+temporels, restent quant à elles \textbf{difficiles à expliquer} et rarement intégrées dans un outil de
+travail. Enfin, l'investigation exige de naviguer entre de nombreux écrans ; les assistants
+conversationnels pourraient l'accélérer, à condition de \textbf{ne jamais inventer d'information} ni
+d'outrepasser les droits de l'utilisateur.
+
+% ---------------------------------------------------------------------
+\section{Présentation de la solution proposée}
+
+Nous proposons \nomPlateforme{}, une plateforme web qui réunit ces dimensions au sein d'un même outil
+(\cref{fig-solution}). Les transactions importées sont contrôlées, puis enrichies de variables
+transactionnelles, temporelles et relationnelles calculées sur les seules opérations antérieures. Un
+modèle LightGBM estime la probabilité de fraude ; des détecteurs recherchent les structures suspectes
+dans le graphe des comptes et dans leur chronologie ; un indicateur d'atypicité complète le tout. Ces
+indicateurs sont combinés en un score de risque explicable, qui alimente des alertes regroupées par
+comportement et la notification prudente des clients. L'analyste traite les alertes selon un circuit
+de validation et dispose d'un assistant conversationnel qui ne s'appuie que sur les données de la
+plateforme.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=0.35cm and 0.45cm,
+  bloc/.style={draw=indigo,fill=indigoclair,rounded corners=4pt,minimum height=0.95cm,align=center,
+               font=\small,text width=2.3cm},
+  sortie/.style={bloc,fill=ambreclair,draw=ambre},
+  fleche/.style={-{Stealth[length=2mm]},thick,color=indigofonce}]
+  \node[bloc] (imp) {Import et contrôle qualité};
+  \node[bloc,right=of imp] (var) {Variables causales};
+  \node[bloc,right=of var,yshift=1.2cm] (ml) {Modèle LightGBM};
+  \node[bloc,right=of var] (gr) {Motifs de graphe};
+  \node[bloc,right=of var,yshift=-1.2cm] (tm) {Motifs temporels};
+  \node[bloc,right=of gr] (sc) {Score de risque explicable};
+  \node[sortie,right=of sc,yshift=0.7cm] (al) {Alertes et notifications};
+  \node[sortie,right=of sc,yshift=-0.7cm] (as) {Analyste et assistant};
+  \draw[fleche] (imp) -- (var);
+  \draw[fleche] (var.east) -- (ml.west);
+  \draw[fleche] (var) -- (gr);
+  \draw[fleche] (var.east) -- (tm.west);
+  \draw[fleche] (ml.east) -- (sc.west);
+  \draw[fleche] (gr) -- (sc);
+  \draw[fleche] (tm.east) -- (sc.west);
+  \draw[fleche] (sc.east) -- (al.west);
+  \draw[fleche] (sc.east) -- (as.west);
+\end{tikzpicture}
+\caption{Vue d'ensemble de la solution proposée}
+\label{fig-solution}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Objectifs du projet}
+
+L'objectif général est de concevoir, développer et valider cette plateforme. Il se décline en objectifs
+spécifiques, repris du cahier des charges :
+\begin{itemize}[itemsep=0pt]
+  \item étudier et préparer un jeu de données adapté, en garantissant l'absence de fuite d'information ;
+  \item comparer plusieurs approches de détection et justifier le modèle retenu ;
+  \item représenter les transactions sous forme de graphe et y rechercher des structures suspectes ;
+  \item exploiter la chronologie des opérations et mesurer l'apport des informations temporelles et
+        relationnelles ;
+  \item produire un score de risque documenté, des alertes et un circuit de traitement traçable ;
+  \item développer un assistant conversationnel fiable, qui cite ses sources et respecte les droits ;
+  \item intégrer l'ensemble dans une application web sécurisée, testée et documentée.
 \end{itemize}
 
 % ---------------------------------------------------------------------
-\section{Démarche méthodologique}
+\section{Méthodologie de gestion du projet et planification}
 
 Le projet combine science des données et développement logiciel. Nous avons suivi une démarche inspirée
 de CRISP-DM~\cite{chapman2000crisp}, menée de façon itérative (\cref{fig-demarche}) : compréhension du
-besoin, étude des données, préparation et construction de variables, modélisation, évaluation, puis
-intégration dans la plateforme. Le code est versionné avec Git, les traitements sont reproductibles
-(graines aléatoires fixées, carnets exécutés) et l'installation suit une procédure documentée.
+besoin, étude des données, préparation et construction des variables, modélisation, évaluation, puis
+intégration dans la plateforme. Chaque itération a été validée par des tests automatisés avant d'être
+intégrée. Le code est versionné avec Git et hébergé sur GitHub ; les traitements sont reproductibles
+(graines aléatoires fixées, carnets d'analyse exécutés) et l'installation suit une procédure
+documentée.
 
 \begin{figure}[htbp]
 \centering
@@ -125,3 +242,12 @@ intégration dans la plateforme. Le code est versionné avec Git, les traitement
 \caption{Démarche de travail, inspirée de CRISP-DM}
 \label{fig-demarche}
 \end{figure}
+
+\arediger{Planification : insérer le diagramme de Gantt avec les dates réelles des phases (étude du
+cahier des charges, données, modélisation, conception, développement, tests, rédaction) et la
+répartition des tâches au sein du binôme.}
+
+\conclusionChapitre
+Ce chapitre a présenté le contexte du projet, la problématique, les solutions existantes et leurs
+limites, ainsi que la solution proposée et la démarche suivie. Le chapitre suivant analyse les besoins
+de la plateforme et en modélise le fonctionnement et les données.

@@ -1,0 +1,324 @@
+% =====================================================================
+%  Chapitre 3 — Conception et développement des modules intelligents
+% =====================================================================
+\chapter{Conception et développement des modules intelligents}
+\label{chap-modules}
+\ouverture{Ce chapitre décrit le cœur analytique de la plateforme. Il présente les jeux de données et leur
+analyse exploratoire, le prétraitement, la gestion du déséquilibre des classes et la construction des
+variables, puis les modèles de détection, l'analyse des graphes et du temps, leur fusion dans un score
+de risque, l'explicabilité des prédictions et la conception de l'assistant conversationnel. Il se
+termine par l'évaluation comparée des performances. Les résultats proviennent des carnets d'analyse du
+projet, qui réutilisent le code même de la plateforme.}
+
+% ---------------------------------------------------------------------
+\section{Présentation du jeu de données}
+
+Les données bancaires réelles étant confidentielles, nous avons utilisé trois jeux publics ou
+synthétiques (\cref{tab-jeux}). \textbf{PaySim}~\cite{lopezrojas2016paysim,kagglepaysim}, suggéré par le
+cahier des charges, simule un mois de paiements mobiles à partir de journaux réels : chaque opération
+porte un pas horaire, un type, un montant, les comptes émetteur et bénéficiaire, leurs soldes avant et
+après l'opération et une étiquette de fraude. \textbf{IBM AML}~\cite{altman2023aml,kaggleibmaml}
+modélise un réseau réaliste de comptes et annote les motifs de blanchiment ; il sert de validation
+externe pour l'analyse relationnelle. Enfin, un \textbf{générateur synthétique} développé pour le projet,
+au format PaySim, injecte les scénarios du cahier des charges (cycles, chaînes, concentrations, rafales)
+avec leur vérité terrain, ainsi que des structures légitimes trompeuses, comme des employeurs qui versent
+des salaires.
+
+\begin{table}[htbp]
+\centering
+\caption{Jeux de données utilisés}
+\label{tab-jeux}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.6cm}L{3.4cm}L{2.4cm}Y@{}}
+\toprule
+\textbf{Jeu} & \textbf{Volume} & \textbf{Part positive} & \textbf{Usage} \\
+\midrule
+PaySim & 6\,362\,620 opérations, 743 pas & 0,13\,\% & Détection, démonstration \\
+IBM AML HI-Small & 5,08\,M opérations, 10 jours & 0,12\,\% & Apport relationnel, motifs \\
+Synthétique & 93\,438 opérations, 720 pas & 1,81\,\% & Tests, démonstration des motifs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Analyse exploratoire des données (AED)}
+
+PaySim compte 6\,362\,620 opérations, sans valeur manquante ni doublon. Les fraudes représentent
+0,1291\,\% des opérations, soit 8\,213 cas, environ une fraude pour 775 opérations. Elles ne concernent
+que deux types (\cref{fig-types}) : les virements (\code{TRANSFER}, 4\,097 fraudes, soit 0,77\,\% de ce
+type) et les retraits (\code{CASH\_OUT}, 4\,116 fraudes, 0,18\,\%), conformément au scénario simulé
+d'une prise de contrôle suivie du retrait des fonds. L'indicateur \code{isFlaggedFraud} fourni par
+PaySim ne signale que 16 opérations, toutes frauduleuses : la règle qu'il représente ne détecte que
+0,2\,\% des fraudes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{01_types.png}
+\caption{Répartition des opérations et des fraudes par type dans PaySim}
+\label{fig-types}
+\end{figure}
+
+Deux constats orientent la suite. D'une part, les soldes « après opération » sont incohérents pour
+plus de 3,5 millions d'émetteurs et ne sont connus qu'après l'exécution : ils ne peuvent servir à une
+décision prise avant. D'autre part, la structure relationnelle de PaySim est presque absente :
+99,85\,\% des comptes émetteurs n'apparaissent qu'une fois, aucun émetteur ne réalise plus de trois
+opérations, et aucun virement frauduleux n'est relié au retrait qui le suit. Les cycles, chaînes et
+redistributions du cahier des charges ne peuvent donc pas y être étudiés, ce qui justifie le recours
+au jeu synthétique et au jeu IBM AML.
+
+% ---------------------------------------------------------------------
+\section{Prétraitement des données}
+
+Le prétraitement est appliqué par le module d'import de la plateforme, si bien que les données de
+l'interface et celles des carnets d'analyse sont traitées exactement de la même façon. Il opère à trois
+niveaux : le \textbf{fichier} (format, colonnes obligatoires), chaque \textbf{ligne} (types, montant
+strictement positif, identifiants de comptes, doublons) et la \textbf{cohérence} des soldes, signalée
+sans rejet. Un fichier est refusé s'il ne contient aucune ligne valide ou si plus de la moitié de ses
+lignes sont invalides. Sur PaySim, 16 lignes sont rejetées, toutes de montant nul et frauduleuses.
+Les opérations sont ensuite triées chronologiquement, les comptes nouveaux créés avec des coordonnées
+fictives, et les soldes après opération exclus des variables du modèle.
+
+% ---------------------------------------------------------------------
+\section{Gestion du déséquilibre des classes}
+
+Avec une fraude pour 775 opérations, un modèle qui déclare toutes les opérations légitimes atteint
+99,87\,\% d'exactitude tout en étant inutile. Nous n'avons pas rééchantillonné les données : le
+sous-échantillonnage perd de l'information et le sur-échantillonnage synthétique de type
+SMOTE~\cite{chawla2002smote} fabrique des opérations sans réalité chronologique, incompatibles avec des
+variables calculées sur l'historique des comptes. Le déséquilibre est traité de trois façons :
+\begin{itemize}[itemsep=0pt]
+  \item des \textbf{mesures adaptées} : précision, rappel, F1 et surtout l'aire sous la courbe
+        précision-rappel (PR-AUC), plus révélatrice que l'aire sous la courbe ROC lorsque les classes sont
+        très déséquilibrées~\cite{davis2006relationship,saito2015precision} ;
+  \item une \textbf{pondération des classes} pour la régression logistique ;
+  \item le \textbf{choix du seuil de décision} sur l'ensemble de validation, au F1 maximal, plutôt que
+        le seuil par défaut de 0,5.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Sélection et extraction des caractéristiques}
+
+Les variables sont construites par un moteur dit \textbf{causal} : il agrège les opérations par compte et
+par pas horaire, puis calcule chaque fenêtre par recherche dichotomique, de sorte qu'une opération au
+pas $s$ ne voie que les pas strictement antérieurs, ni le futur ni les autres opérations de la même
+heure, dont l'ordre est inconnu. Un test automatique vérifie l'absence de fuite~\cite{kaufman2012leakage}.
+Trente-neuf variables sont produites, en trois familles :
+\begin{itemize}[itemsep=0pt]
+  \item 13 variables \textbf{transactionnelles} (T) : montant, type, soldes avant l'opération, montant
+        rapporté au solde, vidage du compte, bénéficiaire marchand ou à solde nul, heure ;
+  \item 16 variables \textbf{temporelles} (Tm) : nombre et montant des opérations émises et reçues sur
+        1~h, 6~h, 24~h et 7~jours, délai depuis la dernière opération, écart à la moyenne habituelle,
+        pic d'activité, ancienneté du compte ;
+  \item 10 variables \textbf{relationnelles} (R) : relation déjà observée, réciprocité, bénéficiaires et
+        émetteurs distincts, nouveaux partenaires sur 24~h, transit des fonds.
+\end{itemize}
+Deux variables supplémentaires fondées sur les soldes après opération ne servent qu'à une étude de
+fuite. La sélection des familles retenues repose sur l'étude d'ablation de la
+\cref{sec-fusion} et sur l'importance des variables (\cref{sec-xai}).
+
+% ---------------------------------------------------------------------
+\section{Modélisation et détection des fraudes bancaires}
+
+\subsection{Choix de l'algorithme}
+Le \cref{tab-comparaison-methodes} résume les familles de méthodes envisagées. Sur des données
+tabulaires, les arbres de décision boostés (\emph{gradient boosting}) restent une référence difficile à
+battre ; nous avons retenu LightGBM~\cite{ke2017lightgbm}, rapide sur de gros volumes et compatible
+avec un calcul exact des explications. Les règles métier et la régression logistique servent de
+références, et l'Isolation Forest~\cite{liu2008isolation}, non supervisée, fournit un indicateur
+d'atypicité utilisable sans étiquettes.
+
+\begin{table}[htbp]
+\centering
+\caption{Familles de méthodes de détection et rôle dans le projet}
+\label{tab-comparaison-methodes}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}YYL{2.3cm}@{}}
+\toprule
+\textbf{Famille} & \textbf{Forces} & \textbf{Faiblesses} & \textbf{Rôle} \\
+\midrule
+Règles métier & Transparentes, sans étiquettes & Rigides, nombreuses fausses alertes & Référence \\
+Régression logistique & Simple, coefficients lisibles & Relations linéaires seulement & Référence \\
+\emph{Gradient boosting} & Très performant, rapide, explicable & Nécessite des étiquettes &
+Modèle principal \\
+Réseaux de neurones & Très expressifs & Coûteux, peu explicables & Perspective \\
+Isolation Forest & Sans étiquettes & Peu précis, anomalie $\neq$ fraude & Atypicité \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Entraînement des modèles}
+Les données sont découpées \textbf{chronologiquement} sur des frontières de pas : apprentissage sur les
+pas 1 à 280, validation sur les pas 281 à 354, test sur les pas 355 à 743. Le test n'est jamais utilisé
+pour un choix ; il sert uniquement au compte rendu. Huit approches sont entraînées et comparées : deux
+jeux de règles, une régression logistique, LightGBM sur les familles T, T~+~Tm et T~+~Tm~+~R,
+l'Isolation Forest et un LightGBM « étude de fuite » utilisant les soldes après opération. Le modèle
+retenu est celui qui maximise la PR-AUC de validation parmi les modèles déployables : LightGBM sur les
+variables transactionnelles.
+
+\subsection{Optimisation des hyperparamètres}
+Nous n'avons pas mené de recherche exhaustive des hyperparamètres. LightGBM est configuré avec des valeurs
+prudentes (taux d'apprentissage 0,05, 31 feuilles, 40 exemples minimum par feuille, sous-échantillonnage
+des lignes et des colonnes à 80\,\%, régularisation L2), et le nombre d'arbres, plafonné à 800, est fixé
+par \textbf{arrêt précoce} après 60 itérations sans progrès sur la validation. Le \textbf{seuil de
+décision} est optimisé sur la validation au F1 maximal (0,4815). La stabilité est vérifiée par une
+\textbf{validation croisée temporelle} à quatre plis : F1~=~0,90~$\pm$~0,03 et PR-AUC~=~0,97~$\pm$~0,03.
+Compte tenu de ces performances, une recherche plus poussée aurait un gain limité ; elle reste une
+perspective.
+
+% ---------------------------------------------------------------------
+\section{Analyse des graphes transactionnels}
+
+Les transactions forment un multigraphe orienté daté $G = (V, E)$, dont les nœuds sont les comptes et les
+arcs les opérations, chacune avec son montant, son type et son instant. Des détecteurs y recherchent,
+dans des fenêtres temporelles, les structures du cahier des charges : concentration, redistribution,
+concentration puis redistribution, cycles parcourus dans l'ordre chronologique, chaînes de transit et
+interactions répétées. Chaque motif reçoit une \textbf{sévérité} entre 0 et 1, qui combine son
+intensité, des circonstances aggravantes (transit rapide des fonds, montants fractionnés juste sous un
+seuil) et des circonstances atténuantes (comportement habituel du compte). Sur le jeu synthétique, les
+détecteurs retrouvent 100\,\% des scénarios injectés ; sur IBM AML, ils ne retrouvent que 22 à 48\,\% des
+motifs annotés, avec une faible précision. Sur un réseau réaliste, ils servent donc d'indicateurs
+d'explication combinés au modèle, et non de détecteurs autonomes.
+
+% ---------------------------------------------------------------------
+\section{Analyse temporelle des transactions et des graphes}
+
+L'analyse temporelle intervient à deux niveaux. Les \textbf{variables temporelles} décrivent l'activité
+récente de chaque compte sur des fenêtres glissantes, en ne considérant à chaque instant que le graphe
+$G(t)$ des opérations déjà connues~\cite{holme2012temporal}. Des \textbf{détecteurs temporels}
+recherchent en outre les pics d'activité, les rafales de transferts rapprochés et les changements de
+comportement d'un compte par rapport à son historique. Les motifs de graphe eux-mêmes sont
+temporels~\cite{paranjape2017motifs} : un cycle n'est retenu que si ses transferts se succèdent
+effectivement dans le temps. La fenêtre d'analyse est configurable dans l'interface.
+
+% ---------------------------------------------------------------------
+\section{Fusion des caractéristiques transactionnelles, relationnelles et temporelles}
+\label{sec-fusion}
+
+Pour mesurer l'apport de chaque famille, le même modèle est entraîné sur T, puis T~+~Tm, puis
+T~+~Tm~+~R, sur les trois jeux (\cref{fig-familles}). L'apport des informations temporelles et
+relationnelles \textbf{dépend de la structure des données}. Il est nul sur PaySim, où presque chaque
+compte n'apparaît qu'une fois : la PR-AUC passe de 0,989 à 0,986. Il est net sur le jeu synthétique
+(0,851 puis 0,961) et décisif sur IBM AML, où le blanchiment se manifeste par des enchaînements entre
+comptes : la PR-AUC passe de 0,021 à 0,145 puis 0,633, et le rappel des motifs de concentration
+(\emph{fan-in}) de 0,21 à 0,87. C'est l'argument principal de l'approche hybride retenue : un modèle
+supervisé complété par l'analyse des graphes et du temps.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{05_synthese_familles.png}
+\caption{PR-AUC de test selon les familles de variables et le jeu de données}
+\label{fig-familles}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Système de scoring du risque et de génération d'alertes}
+
+Les quatre indicateurs sont combinés par un « OU bruité » :
+\[
+  \text{risque} = 100 \times \bigl[1 - (1 - w_{m}\,m)(1 - w_{g}\,g)(1 - w_{t}\,t)(1 - w_{a}\,a)\bigr],
+\]
+où $m$ est la probabilité du modèle rapportée à son seuil (un score égal au seuil donne 0,7), $g$ et $t$
+les sévérités maximales des motifs de graphe et temporels, et $a$ l'atypicité, non nulle pour les 5\,\%
+d'opérations les plus atypiques. Les poids par défaut valent $w_m = 1$, $w_g = 0{,}85$, $w_t = 0{,}6$ et
+$w_a = 0{,}3$. Un indicateur fort suffit, plusieurs indicateurs concordants se renforcent, et aucun
+n'abaisse le score. Le résultat est un \textbf{indice de priorité} et non une probabilité calibrée. Trois
+niveaux en découlent : faible sous 40, modéré de 40 à 70, élevé au-delà ; tous ces paramètres sont
+réglables par l'administrateur.
+
+Les opérations de niveau élevé qui partagent un motif de sévérité au moins égale à 0,6 sont regroupées
+par union-find, dans la limite de 60 opérations par alerte, afin que l'analyste traite un comportement et
+non une série d'opérations isolées. Lorsque le score atteint 80, une notification prudente est adressée
+aux clients concernés, trois au plus par alerte.
+
+% ---------------------------------------------------------------------
+\section{Explicabilité des prédictions (XAI)}
+\label{sec-xai}
+
+Chaque prédiction est expliquée par la méthode SHAP~\cite{lundberg2017unified}, qui attribue à chaque
+variable une contribution fondée sur les valeurs de Shapley ; pour les arbres, l'algorithme TreeSHAP la
+calcule de façon exacte~\cite{lundberg2020local}, et LightGBM l'implémente nativement. Les
+contributions sont traduites en libellés lisibles (« l'opération vide le compte émetteur ») et
+complétées par la décomposition du score en ses quatre composantes et par la liste des motifs en cause.
+Agrégées, elles donnent une importance globale (\cref{fig-shap}) : le solde de l'émetteur avant
+l'opération, le type d'opération et le vidage du compte dominent, ce qui correspond au scénario de prise
+de contrôle simulé par PaySim.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{03_importance_shap.png}
+\caption{Importance des variables du modèle retenu : gain et contribution SHAP moyenne}
+\label{fig-shap}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Conception de l'assistant conversationnel basé sur un LLM}
+
+L'assistant s'appuie sur le modèle Claude, interrogé par l'API Messages avec \textbf{utilisation
+d'outils}~\cite{anthropictooluse}. Plutôt qu'une génération augmentée par recherche, adaptée aux
+documents, ou la génération de requêtes SQL, qui exposerait tout le schéma, le modèle dispose de onze
+outils en lecture seule : vue d'ensemble de la plateforme, recherche et détail des transactions,
+activité d'un compte, activité inhabituelle sur une période, détail, liste et synthèse des alertes,
+relations entre comptes, motifs détectés et explication de la méthode. Chaque outil vérifie la
+permission du rôle, valide ses paramètres et masque les coordonnées personnelles ; le modèle ne voit
+jamais la base directement.
+
+Le prompt système impose de ne s'appuyer que sur les résultats des outils, de distinguer faits et
+interprétations, de signaler l'absence d'information, de citer les références consultées et de ne
+jamais confirmer une fraude. La boucle d'outils est limitée à huit tours. Si l'API est indisponible, un
+assistant hors ligne répond à partir des mêmes outils. Chaque échange est conservé avec la trace des
+outils appelés.
+
+% ---------------------------------------------------------------------
+\section{Évaluation et comparaison des performances des modèles}
+
+Le \cref{tab-resultats} présente les résultats sur la période de test, jamais vue à l'entraînement. Les
+règles métier détectent presque toutes les fraudes, mais avec une précision de 1,5\,\% : elles
+signaleraient près d'un quart des opérations. LightGBM sur les variables transactionnelles atteint une
+précision de 98,6\,\% pour un rappel de 86,5\,\%. L'étude de fuite, qui utilise les soldes après
+opération, obtient des résultats presque parfaits, artificiels et non déployables : elle illustre le
+biais qu'aurait introduit cette information. Les courbes précision-rappel confirment l'écart entre
+LightGBM et les références (\cref{fig-pr}).
+
+\begin{table}[htbp]
+\centering
+\caption{Comparaison des approches sur la période de test de PaySim}
+\label{tab-resultats}
+\small
+\begin{tabular}{@{}lcrrrr@{}}
+\toprule
+\textbf{Approche} & \textbf{Variables} & \textbf{Précision} & \textbf{Rappel} & \textbf{F1} &
+\textbf{PR-AUC} \\
+\midrule
+Règles métier & T & 1,5\,\% & 99,7\,\% & 2,9\,\% & 0,015 \\
+Régression logistique & T & 79,3\,\% & 50,3\,\% & 61,6\,\% & 0,637 \\
+\textbf{LightGBM (retenu)} & \textbf{T} & \textbf{98,6\,\%} & \textbf{86,5\,\%} & \textbf{92,2\,\%} &
+\textbf{0,989} \\
+LightGBM & T + Tm & 98,6\,\% & 85,8\,\% & 91,8\,\% & 0,986 \\
+LightGBM & T + Tm + R & 98,9\,\% & 84,7\,\% & 91,2\,\% & 0,987 \\
+Isolation Forest & T + Tm + R & 2,4\,\% & 31,2\,\% & 4,5\,\% & 0,018 \\
+Étude de fuite & + soldes après & 100\,\% & 99,5\,\% & 99,8\,\% & non déployable \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{03_courbes_pr_roc.png}
+\caption{Courbes précision-rappel et ROC des approches sur la période de test}
+\label{fig-pr}
+\end{figure}
+
+L'analyse des erreurs montre que le modèle détecte 2\,127 des 2\,129 virements frauduleux, mais
+seulement 1\,556 des 2\,129 retraits frauduleux : un retrait frauduleux ressemble à un retrait ordinaire
+lorsqu'il n'est pas relié au virement qui le précède, lien absent de PaySim. Sur l'ensemble de la
+période de test, le modèle ne produit que 51 fausses alertes. Enfin, appliquée aux 6,36 millions
+d'opérations du jeu complet, la chaîne complète atteint au niveau élevé une précision de 72,4\,\% pour
+un rappel de 86,3\,\% : les motifs détectés sur un mois entier font remonter des comptes légitimes très
+actifs, ce qui confirme qu'ils doivent rester des indicateurs à pondérer.
+
+\conclusionChapitre
+Ce chapitre a présenté les modules intelligents de la plateforme et leur évaluation. Un modèle LightGBM
+fondé sur des variables causales détecte efficacement la fraude de PaySim ; l'analyse des graphes et du
+temps apporte une information décisive lorsque les données ont une structure relationnelle, comme le
+montre le jeu IBM AML ; le score combiné, les explications SHAP et l'assistant rendent ces résultats
+exploitables par l'analyste. Le chapitre suivant présente leur intégration dans la plateforme.

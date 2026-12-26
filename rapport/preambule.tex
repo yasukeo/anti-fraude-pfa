@@ -8,6 +8,7 @@
 \usepackage{libertinus}
 \usepackage[scaled=0.86]{beramono}
 \usepackage{microtype}
+\usepackage{ragged2e}
 \usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.6cm,right=2.4cm,headheight=15pt]{geometry}
 \usepackage{setspace}
 \setstretch{1.15}
@@ -95,7 +96,7 @@
 \setcounter{secnumdepth}{2}
 \setcounter{tocdepth}{1}
 \usepackage[titles]{tocloft}
-\setlength{\cftbeforechapskip}{3pt}
+\setlength{\cftbeforechapskip}{2pt}
 \setlength{\cftbeforesecskip}{0pt}
 % placement des flottants : autoriser une grande figure en haut de page, suivie de texte
 \renewcommand{\topfraction}{0.85}
@@ -104,11 +105,19 @@
 \setlength{\cftbeforefigskip}{1pt}
 \setlength{\cftbeforetabskip}{1pt}
 \renewcommand{\cftchapfont}{\bfseries\color{indigofonce}}
+\renewcommand{\cftsecfont}{\small}
+\renewcommand{\cftsecpagefont}{\small}
 
-% Ouverture de chapitre : \ouverture{texte d'introduction} sur la page de titre, puis nouvelle page.
+% Ouverture de chapitre : introduction placée sous le titre, sur la page de titre, puis nouvelle page.
 \newcommand{\ouverture}[1]{%
-  {\centering\begin{minipage}{0.78\textwidth}\centering\itshape\color{gris}#1\end{minipage}\par}
+  \phantomsection\addcontentsline{toc}{section}{Introduction}%
+  {\centering\begin{minipage}{0.8\textwidth}
+     \centering{\large\bfseries\color{indigofonce} Introduction}\par\medskip
+     \justifying\color{encre}#1
+   \end{minipage}\par}
   \clearpage}
+% Conclusion de chapitre, inscrite dans la table des matières.
+\newcommand{\conclusionChapitre}{\section*{Conclusion}\addcontentsline{toc}{section}{Conclusion}}
 
 % ---- en-têtes et pieds de page
 \usepackage{fancyhdr}

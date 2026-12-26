@@ -9,7 +9,7 @@
 
 \begin{document}
 
-% ---------------------------------------------------------------- pages liminaires
+% ---------------------------------------------------------------- pages préliminaires
 \pagenumbering{roman}
 \input{pages/garde}
 \input{pages/dedicaces}
@@ -18,7 +18,7 @@
 \input{pages/abstract}
 
 \begingroup
-\setstretch{1.0}
+\setstretch{0.9}
 \tableofcontents
 \endgroup
 
@@ -39,11 +39,9 @@
 \pagenumbering{arabic}
 \input{chapitres/introduction}
 \input{chapitres/ch1_contexte}
-\input{chapitres/ch2_etat_art}
-\input{chapitres/ch3_conception}
-\input{chapitres/ch4_donnees_ia}
-\input{chapitres/ch5_realisation}
-\input{chapitres/ch6_validation}
+\input{chapitres/ch2_analyse}
+\input{chapitres/ch3_modules}
+\input{chapitres/ch4_realisation}
 \input{chapitres/conclusion}
 
 % ---------------------------------------------------------------- références
@@ -51,5 +49,11 @@
 \phantomsection
 \addcontentsline{toc}{chapter}{Bibliographie}
 \printbibliography[title={Bibliographie}]
+
+% ---------------------------------------------------------------- annexes
+\appendix
+\crefalias{chapter}{appendix}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
+\input{annexes/annexe_installation}
 
 \end{document}

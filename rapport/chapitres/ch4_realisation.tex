@@ -1,0 +1,165 @@
+% =====================================================================
+%  Chapitre 4 — Réalisation, intégration et validation de la plateforme
+% =====================================================================
+\chapter{Réalisation, intégration et validation de la plateforme}
+\label{chap-realisation}
+\ouverture{Ce chapitre présente la réalisation de la plateforme : l'environnement de travail et les
+technologies retenues, l'implémentation du serveur et de l'interface, l'intégration des modules
+intelligents et les principales interfaces. Il rend compte ensuite des tests fonctionnels et de
+sécurité, puis de la validation globale de la solution.}
+
+% ---------------------------------------------------------------------
+\section{Environnement matériel et logiciel}
+
+Le développement et les essais ont été réalisés sur un ordinateur portable équipé d'un processeur AMD
+Ryzen~7 et de 16~Go de mémoire, sous Windows~11. Le \cref{tab-logiciels} récapitule l'environnement
+logiciel.
+
+\begin{table}[htbp]
+\centering
+\caption{Environnement logiciel}
+\label{tab-logiciels}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.3cm}Y@{}}
+\toprule
+\textbf{Domaine} & \textbf{Outils et versions} \\
+\midrule
+Serveur & Python 3.14, FastAPI 0.165, SQLAlchemy 2.1, Pydantic 2.14 \\
+Science des données & pandas 3.1, NumPy 2.5, scikit-learn 1.9, LightGBM 4.7, NetworkX 3.7 \\
+Assistant & SDK Anthropic 2.12 (modèle Claude) \\
+Interface & Node.js 22, React 19, TypeScript, Vite 8, Tailwind CSS 4, Recharts 3, Cytoscape.js 3 \\
+Données & SQLite (PostgreSQL possible sans modification du code) \\
+Outils & Git et GitHub, VS Code, carnets Jupyter, PlantUML, \LaTeX \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Présentation et justification des technologies utilisées}
+
+\textbf{Python} s'est imposé pour tout le traitement, conformément à l'exigence d'une plateforme
+principalement écrite en Python : il réunit les bibliothèques de science des données (pandas,
+scikit-learn~\cite{pedregosa2011sklearn}, LightGBM~\cite{ke2017lightgbm}, NetworkX~\cite{hagberg2008networkx})
+et permet de servir les modèles sans réécriture. \textbf{FastAPI}~\cite{fastapi} expose une API REST typée,
+validée par Pydantic et documentée automatiquement. \textbf{SQLAlchemy} sépare la logique de la base :
+SQLite suffit à la démonstration et ne demande aucune installation, tandis que PostgreSQL peut être
+utilisé en changeant une seule variable de configuration.
+
+Côté interface, \textbf{React} et \textbf{TypeScript} permettent une application monopage riche,
+découplée de l'API : exploration de graphes avec \textbf{Cytoscape.js}, graphiques avec
+\textbf{Recharts}, mise en forme avec \textbf{Tailwind CSS}. Enfin, l'API du modèle \textbf{Claude} a
+été retenue pour l'assistant parce qu'elle prend en charge nativement la boucle d'utilisation d'outils,
+au cœur de notre conception.
+
+% ---------------------------------------------------------------------
+\section{Implémentation du backend}
+
+Le serveur suit une architecture en couches (\cref{fig-architecture}). Les routes de l'API sont
+regroupées par domaine (authentification, consultation, opérations, administration, assistant) et
+délèguent le contrôle d'accès à un composant de sécurité unique, qui vérifie le jeton et la permission
+exigée par chaque route. Les services métier contiennent toute la logique, répartie en modules distincts,
+comme l'exige la section 11.2 du cahier des charges : import et contrôle qualité, variables, modèles,
+graphes, analyse temporelle, score et alertes, notifications et assistant. Les requêtes de consultation
+sont partagées entre l'API et l'assistant, qui voit ainsi exactement les mêmes données que l'interface.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{architecture.png}
+\caption{Diagramme de classes de l'architecture en couches}
+\label{fig-architecture}
+\end{figure}
+
+Les traitements longs, import et analyse, s'exécutent en tâche de fond : l'API répond immédiatement et
+l'interface suit leur avancement. Deux choix permettent de traiter le jeu PaySim complet, soit
+6,36 millions d'opérations et 9,07 millions de comptes, sur un poste de 16~Go : l'import par tranches
+chronologiques et l'écriture des évaluations de risque par lots. Les agrégats du tableau de bord sont
+mis en cache et invalidés dès que les données changent, ce qui ramène leur affichage de 70 à
+0,3~seconde.
+
+% ---------------------------------------------------------------------
+\section{Implémentation du frontend}
+
+L'interface est une application monopage qui communique avec l'API par requêtes authentifiées. Elle
+compte une quinzaine d'écrans : tableau de bord, transactions et leur détail, graphe des comptes,
+analyse temporelle, motifs, alertes et leur détail, simulateur d'opération, notifications, assistant, et
+pour l'administrateur les imports, analyses, modèles, utilisateurs, paramètres et journal d'audit. Le
+menu n'affiche que les écrans autorisés pour le rôle connecté, le serveur restant seul juge des droits.
+L'explorateur de graphe plafonne le nombre d'arcs affichés en privilégiant les plus risqués, afin de
+rester lisible sur de grands volumes.
+
+% ---------------------------------------------------------------------
+\section{Intégration des modules d'intelligence artificielle}
+
+Les modèles entraînés sont enregistrés dans un \textbf{registre} versionné, avec leur rapport de
+comparaison. L'administrateur choisit le modèle actif depuis l'interface, sans réentraînement ; chaque
+évaluation de risque conserve la version qui l'a produite. Le modèle actif est utilisé à deux endroits :
+par la \textbf{chaîne d'analyse}, qui traite l'ensemble des opérations après un import, et par
+l'\textbf{évaluation à la demande} du simulateur, qui replace une opération dans l'historique de ses
+comptes avant de la noter. L'assistant est intégré au serveur, qui exécute lui-même les outils demandés
+par le modèle de langage : la clé d'API reste côté serveur et n'est jamais exposée à l'interface.
+
+% ---------------------------------------------------------------------
+\section{Présentation des interfaces}
+
+\arediger{Captures d'écran commentées : connexion, tableau de bord, détail d'une alerte avec sa
+décomposition du score, graphe des comptes, analyse temporelle et assistant conversationnel.}
+
+% ---------------------------------------------------------------------
+\section{Tests fonctionnels}
+
+La plateforme est couverte par 28 tests automatisés, exécutés à chaque modification. Ils vérifient les
+neuf scénarios du cahier des charges (\cref{tab-scenarios}), l'absence de fuite d'information dans les
+variables et les motifs, et le comportement de l'assistant : réponses sur une transaction, une alerte ou
+une période, information absente signalée plutôt qu'inventée, boucle d'outils avec un modèle simulé et
+gestion d'un refus. La compilation de l'interface vérifie en outre la cohérence des types TypeScript.
+
+\begin{table}[htbp]
+\centering
+\caption{Validation des scénarios fonctionnels du cahier des charges}
+\label{tab-scenarios}
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}Y@{}}
+\toprule
+\textbf{Scénario} & \textbf{Vérification automatisée} \\
+\midrule
+1. Import et préparation & Import complet suivi de l'analyse ; rejet des fichiers incorrects \\
+2. Détection d'une transaction & Score, niveau et explications ; évaluation à la demande et alerte \\
+3. Relations transactionnelles & Exploration du sous-graphe d'un compte et d'une alerte \\
+4. Activité temporelle & Série temporelle et activité inhabituelle sur une période \\
+5. Alerte et traitement & Circuit de traitement, justification obligatoire, historique \\
+6. Investigation par l'assistant & Dix tests dédiés, avec un modèle de langage simulé \\
+7. Statistiques & Indicateurs du tableau de bord \\
+8. Contrôle des accès & Refus des fonctions non autorisées selon le rôle \\
+9. Notification du client & Déclenchement, contenu prudent et traçabilité de l'envoi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Tests de sécurité}
+
+Les tests de sécurité portent sur les mécanismes exigés par la section 13 du cahier des charges. Ils
+vérifient qu'une requête sans jeton valide est refusée, qu'un utilisateur ne peut accéder qu'aux
+fonctions de son rôle et que chaque refus est tracé, que les outils de l'assistant appliquent les
+permissions de l'utilisateur, que les conversations restent privées à leur propriétaire, et que les
+fichiers incorrects sont rejetés à l'import. Par construction, les mots de passe sont hachés avec
+bcrypt, les jetons signés et limités dans le temps~\cite{rfc7519}, toutes les entrées validées par
+Pydantic, les coordonnées des clients masquées, et les secrets, comme la clé d'API, conservés hors du
+dépôt de code.
+
+% ---------------------------------------------------------------------
+\section{Validation globale de la solution}
+
+La validation finale prend la forme d'une démonstration de bout en bout, demandée par le cahier des
+charges : import d'un fichier de transactions, analyse, visualisation du tableau de bord, examen d'une
+opération signalée et de son graphe, traitement d'une alerte jusqu'à sa clôture, puis interrogation de
+l'assistant sur cette alerte. Le passage à l'échelle a été éprouvé sur le jeu PaySim complet : son
+chargement et son analyse prennent environ une heure sur notre poste, après quoi la plateforme reste
+fluide. Les principales limites sont documentées : granularité horaire des données, score non calibré,
+fausses alertes dues aux structures légitimes, et nécessité de réentraîner le modèle sur la source de
+données réellement utilisée.
+
+\conclusionChapitre
+Ce chapitre a présenté la réalisation de la plateforme, l'intégration de ses modules intelligents et sa
+validation par des tests fonctionnels et de sécurité. La plateforme couvre les neuf scénarios du cahier
+des charges et passe à l'échelle d'un jeu de plusieurs millions d'opérations.
