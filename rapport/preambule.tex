@@ -49,7 +49,8 @@
 
 % ---- listes, mathématiques, code
 \usepackage{enumitem}
-\setlist{itemsep=2pt,topsep=4pt}
+% beginpenalty/midpenalty : une liste reste avec sa phrase d'introduction et n'est pas coupée
+\setlist{itemsep=2pt,topsep=4pt,beginpenalty=10000,midpenalty=10000}
 \setlist[itemize]{label={\color{indigo}\raisebox{0.15ex}{\small$\bullet$}},leftmargin=1.4em}
 \setlist[enumerate]{label={\color{indigofonce}\bfseries\arabic*.},leftmargin=1.6em}
 \usepackage{amsmath}
@@ -88,11 +89,29 @@
   {\fontsize{22}{26}\selectfont\bfseries}
   [\vspace{4pt}{\color{indigo}\titlerule[1pt]}]
 \titlespacing*{name=\chapter,numberless}{0pt}{-12pt}{20pt}
-\titleformat{\section}{\normalfont\Large\bfseries\color{indigofonce}}{\thesection}{0.7em}{}
-\titleformat{\subsection}{\normalfont\large\bfseries\color{encre}}{\thesubsection}{0.7em}{}
+\titleformat{\section}{\normalfont\raggedright\hyphenpenalty=10000 \Large\bfseries\color{indigofonce}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalfont\raggedright\hyphenpenalty=10000 \large\bfseries\color{encre}}{\thesubsection}{0.7em}{}
 \titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{gris}}{\thesubsubsection}{0.7em}{}
 \titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{6pt}
 \titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 2pt}{4pt}
+% Un titre n'apparaît jamais en bas de page sans son texte, et les figures restent dans leur section.
+% \reserver{h} : nouvelle page s'il reste moins de h (sans la pénalité négative de needspace, qui
+% provoquait des sauts de page prématurés).
+\newcommand{\reserver}[1]{\par\penalty0\begingroup\dimen0=#1\relax\dimen2=\pagegoal\advance\dimen2 by -\pagetotal
+  \ifdim\pagegoal=\maxdimen\else\ifdim\dimen2<\dimen0 \vfil\break\fi\fi\endgroup}
+\usepackage{placeins}
+\let\sectionorig\section
+\renewcommand{\section}{\FloatBarrier\reserver{7\baselineskip}\sectionorig}
+% Section dont le texte tient en quelques lignes : moins de place exigée en bas de page.
+\newcommand{\sectioncourte}{\FloatBarrier\reserver{5\baselineskip}\sectionorig}
+\let\subsectionorig\subsection
+\renewcommand{\subsection}{\reserver{7\baselineskip}\subsectionorig}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+\setlength{\intextsep}{11pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{14pt plus 2pt minus 4pt}
 \setcounter{secnumdepth}{2}
 \setcounter{tocdepth}{1}
 \usepackage[titles]{tocloft}
@@ -117,7 +136,7 @@
    \end{minipage}\par}
   \clearpage}
 % Conclusion de chapitre, inscrite dans la table des matières.
-\newcommand{\conclusionChapitre}{\section*{Conclusion}\addcontentsline{toc}{section}{Conclusion}}
+\newcommand{\conclusionChapitre}{\sectioncourte*{Conclusion}\addcontentsline{toc}{section}{Conclusion}}
 
 % ---- en-têtes et pieds de page
 \usepackage{fancyhdr}
@@ -155,7 +174,7 @@
 \Crefname{appendix}{Annexe}{Annexes}
 
 % ---- « Tableau » plutôt que « Table » dans les légendes et les renvois
-\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\listtablename}{Liste des tableaux}}
+\addto\captionsfrench{\renewcommand{\listfigurename}{Liste des figures}\renewcommand{\tablename}{Tableau}\renewcommand{\listtablename}{Liste des tableaux}}
 \crefname{table}{tableau}{tableaux}
 \Crefname{table}{Tableau}{Tableaux}
 

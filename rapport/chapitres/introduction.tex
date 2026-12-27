@@ -22,6 +22,16 @@ temporelle de restituer l'ordre et le rythme des opérations. Les grands modèle
 la possibilité de dialoguer en langage naturel avec les résultats de ces analyses, à condition de
 maîtriser leur tendance à produire des affirmations non fondées.
 
+\section*{Enjeux}
+
+Pour une banque, l'enjeu est double. Une fraude non détectée entraîne une perte financière et entame la
+confiance des clients ; une fausse alerte mobilise inutilement un analyste et peut gêner un client dont
+l'opération est légitime. Or les fraudes sont extrêmement rares, de l'ordre d'une opération sur mille, si
+bien qu'un système peut afficher une exactitude presque parfaite sans rien détecter d'utile. À cette
+difficulté statistique s'ajoute une exigence de transparence : un score isolé ne suffit pas à justifier
+une décision qui touche un client. L'analyste doit comprendre pourquoi une opération est signalée,
+retrouver les comptes auxquels elle se rattache et garder la maîtrise de la décision finale.
+
 \section*{Problématique}
 
 C'est dans ce contexte que s'inscrit notre projet de fin d'année, réalisé au sein de la filière
@@ -44,8 +54,9 @@ l'exploitation des données jusqu'à la présentation interactive des résultats
 avons développée, nommée \nomPlateforme{}, détecte les transactions suspectes à l'aide d'un modèle
 d'apprentissage automatique, recherche dans le graphe des comptes et dans leur chronologie des
 structures caractéristiques de la fraude, combine ces indicateurs en un score de risque explicable,
-regroupe les opérations liées en alertes que l'analyste traite selon un circuit de validation, notifie
-avec prudence les clients concernés et met à la disposition de l'analyste un assistant conversationnel
+regroupe les opérations liées en alertes que l'analyste traite selon un circuit de validation, alerte
+avec prudence les clients concernés sur leur téléphone, au travers d'une application qui leur est
+réservée, et met à la disposition de l'analyste un assistant conversationnel
 qui ne s'appuie que sur les données réellement disponibles.
 
 Pour y parvenir, nous avons mené de front un travail de science des données, conduit selon une démarche

@@ -21,6 +21,25 @@ package "Présentation (React + TypeScript)" {
   }
 }
 
+package "Application client (PWA)" {
+  class "Pages client" as ClientPages <<UI>> {
+    Accueil, Opérations,
+    Alertes, Réglages
+  }
+  class "Service worker" as SW <<UI>> {
+    + push → showNotification()
+  }
+}
+
+package "API client (FastAPI, port 8001)" {
+  class ClientRouter <<router>> {
+    + login() (rôle client seul)
+    + me() / transactions() / alerts()
+    + respond(ref, reconnue)
+    + subscribe(abonnement push)
+  }
+}
+
 package "API REST (FastAPI)" {
   class AuthRouter <<router>> {
     + login(username, password) : Token
@@ -132,6 +151,10 @@ package "Services métier" {
     + compose(alert, compte, tx) : messages
     + notify_alert(alert, txs, force)
   }
+  class PushService <<service>> {
+    + public_key() : str
+    + send_to_user(user, payload)
+  }
   class AssistantService <<service>> {
     + model : str
     + online() : bool
@@ -158,6 +181,7 @@ package "Persistance" {
 package "Services externes" {
   class "API Claude\n(Messages + outils)" as Claude <<external>>
   class "Boîte d'envoi simulée\n(courriel / SMS)" as Outbox <<external>>
+  class "Service push\ndu navigateur" as WebPush <<external>>
 }
 
 Pages ..> ApiClient
@@ -207,6 +231,13 @@ AssistantService ..> ToolRegistry
 AssistantService ..> OfflineAssistant : repli
 OfflineAssistant ..> ToolRegistry
 NotificationService --> Outbox
+NotificationService ..> PushService
+PushService --> WebPush : VAPID
+WebPush --> SW
+ClientPages ..> ClientRouter : HTTPS + JWT
+ClientRouter ..> Security
+ClientRouter ..> PushService
+ClientRouter ..> ORM
 
 Importer ..> ORM
 AnalysisPipeline ..> ORM

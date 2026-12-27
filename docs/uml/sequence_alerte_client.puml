@@ -1,0 +1,37 @@
+@startuml sequence_alerte_client
+!include _theme.iuml
+title Séquence — alerte d'urgence au client et réponse
+autonumber "<b>00"
+hide footbox
+
+participant "Analyse\nou analyste" as SRC
+participant "Notifications\n(Web Push)" as NS
+participant "Service push\ndu navigateur" as WP <<externe>>
+actor "Client" as C
+participant "Application\nclient" as APP
+participant "API\nclient" as API
+database "Base" as DB
+actor "Analyste" as A
+
+== Notification ==
+SRC -> NS : notify_alert\n(alerte)
+NS -> DB : clients et\nappareils
+NS -> WP : message prudent,\nchiffré et signé\n(Urgency: high)
+WP -> APP : événement\npush
+APP -> C : notification\npersistante,\nvibration
+NS -> DB : Notification,\nAlertEvent
+
+== Réponse du client ==
+C -> APP : touche la\nnotification
+APP -> API : GET /client/alerts
+API -> API : rôle client,\nalerte de\nson compte ?
+API --> APP : opération
+C -> APP : « Ce n'est\npas moi »
+APP -> API : POST\n/reponse
+API -> DB : AlertEvent\n(client_response)
+API --> APP : réponse\nenregistrée
+
+== Prise en compte ==
+A -> DB : ouvre l'alerte
+DB --> A : « le client ne\nreconnaît pas\nl'opération »
+@enduml

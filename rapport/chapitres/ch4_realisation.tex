@@ -61,6 +61,8 @@ exigée par chaque route. Les services métier contiennent toute la logique, ré
 comme l'exige la section 11.2 du cahier des charges : import et contrôle qualité, variables, modèles,
 graphes, analyse temporelle, score et alertes, notifications et assistant. Les requêtes de consultation
 sont partagées entre l'API et l'assistant, qui voit ainsi exactement les mêmes données que l'interface.
+Une seconde API, distincte, sert l'application client : elle n'expose que la connexion des clients et
+leur espace, si bien que sa mise en ligne ne publie ni l'administration ni les outils d'investigation.
 
 \begin{figure}[htbp]
 \centering
@@ -87,6 +89,32 @@ menu n'affiche que les écrans autorisés pour le rôle connecté, le serveur re
 L'explorateur de graphe plafonne le nombre d'arcs affichés en privilégiant les plus risqués, afin de
 rester lisible sur de grands volumes.
 
+\textbf{Application client.} Les clients disposent d'une application distincte, conçue d'abord pour le
+téléphone (\cref{fig-client}). C'est une application web progressive (PWA) : elle s'installe sur l'écran
+d'accueil comme une application native, sans passer par un magasin d'applications. Elle présente le
+solde, l'historique des opérations et les alertes, chacune accompagnée de deux réponses, « oui, c'est
+bien moi » et « non, ce n'est pas moi ». Les alertes d'urgence reposent sur le standard Web Push : un
+\emph{service worker} reçoit le message même lorsque l'application est fermée et affiche une
+notification persistante accompagnée d'une vibration ; si l'application est ouverte, un écran rouge plein
+écran invite le client à vérifier l'opération. Les messages sont chiffrés et signés par une paire de clés
+propre au serveur (VAPID), dont la clé privée ne quitte jamais celui-ci. Pour la démonstration,
+l'application est hébergée sur Vercel et son API rendue accessible par un tunnel sécurisé.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.3\textwidth}\centering
+  \fbox{\includegraphics[width=0.84\linewidth]{client_urgence.png}}\\[2pt]\small(a) Alerte d'urgence
+\end{minipage}\hfill
+\begin{minipage}[t]{0.3\textwidth}\centering
+  \fbox{\includegraphics[width=0.84\linewidth]{client_accueil.png}}\\[2pt]\small(b) Accueil
+\end{minipage}\hfill
+\begin{minipage}[t]{0.3\textwidth}\centering
+  \fbox{\includegraphics[width=0.84\linewidth]{client_reponse.png}}\\[2pt]\small(c) Réponse du client
+\end{minipage}
+\caption{Application client sur téléphone}
+\label{fig-client}
+\end{figure}
+
 % ---------------------------------------------------------------------
 \section{Intégration des modules d'intelligence artificielle}
 
@@ -99,26 +127,91 @@ comptes avant de la noter. L'assistant est intégré au serveur, qui exécute lu
 par le modèle de langage : la clé d'API reste côté serveur et n'est jamais exposée à l'interface.
 
 % ---------------------------------------------------------------------
-\section{Présentation des interfaces}
+\section{Présentation des interfaces utilisées}
 
-\arediger{Captures d'écran commentées : connexion, tableau de bord, détail d'une alerte avec sa
-décomposition du score, graphe des comptes, analyse temporelle et assistant conversationnel.}
+Les écrans qui suivent proviennent de la plateforme en fonctionnement sur le jeu PaySim complet. Après
+connexion, chaque utilisateur n'accède qu'aux menus autorisés par son rôle.
+
+\textbf{Tableau de bord} (\cref{fig-ui-tableau}). L'analyste y voit d'abord le travail qui l'attend : nombre
+d'alertes à traiter, montant signalé, volume analysé et clients notifiés. Suivent l'activité quotidienne,
+la répartition des niveaux de risque et les performances du modèle actif, mesurées sur la période de test.
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+\fcolorbox{gris!40}{white}{\includegraphics[width=0.8\textwidth]{ui_tableau.png}}
+\caption{Tableau de bord de l'analyste}
+\label{fig-ui-tableau}
+\end{figure}
+
+\textbf{Détail d'une alerte} (\cref{fig-ui-alerte}). Le score est décomposé selon ses quatre indicateurs, et
+chaque raison est formulée en langage clair : facteurs du modèle, motif de graphe, atypicité. L'analyste
+consigne sa décision, avec une justification obligatoire, et l'historique conserve chaque étape.
+
+\nopagebreak
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+\fcolorbox{gris!40}{white}{\includegraphics[width=0.58\textwidth]{ui_alerte.png}}
+\caption{Détail d'une alerte : score décomposé, raisons, décision et historique}
+\label{fig-ui-alerte}
+\end{figure}
+
+\textbf{Graphe des comptes} (\cref{fig-ui-graphe}). Le sous-graphe d'une alerte, d'un compte ou d'une
+opération s'explore de proche en proche. Dans cet exemple, le compte central reçoit des virements de
+nombreux émetteurs ; la couleur indique le niveau de risque et l'épaisseur des flèches le montant.
+
+\nopagebreak
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+\fcolorbox{gris!40}{white}{\includegraphics[width=0.5\textwidth]{ui_graphe.png}}
+\caption{Graphe des comptes liés à une alerte de concentration}
+\label{fig-ui-graphe}
+\end{figure}
+
+\textbf{Analyse temporelle} (\cref{fig-ui-temporel}). Le volume d'opérations et les opérations à risque élevé
+sont suivis heure par heure, et l'activité récente de chaque compte est comparée à sa propre moyenne.
+
+\nopagebreak
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+\fcolorbox{gris!40}{white}{\includegraphics[width=0.75\textwidth]{ui_temporel.png}}
+\caption{Analyse temporelle des opérations}
+\label{fig-ui-temporel}
+\end{figure}
+
+\textbf{Assistant d'investigation} (\cref{fig-ui-assistant}). L'analyste pose sa question en langage naturel ;
+la réponse distingue les faits observés de leur interprétation et renvoie aux objets cités.
+
+\nopagebreak
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+\fcolorbox{gris!40}{white}{\includegraphics[width=0.62\textwidth]{ui_assistant.png}}
+\caption{Assistant d'investigation : explication d'une alerte}
+\label{fig-ui-assistant}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \section{Tests fonctionnels}
 
-La plateforme est couverte par 28 tests automatisés, exécutés à chaque modification. Ils vérifient les
+La plateforme est couverte par 34 tests automatisés, exécutés au fil du développement. Ils vérifient les
 neuf scénarios du cahier des charges (\cref{tab-scenarios}), l'absence de fuite d'information dans les
 variables et les motifs, et le comportement de l'assistant : réponses sur une transaction, une alerte ou
 une période, information absente signalée plutôt qu'inventée, boucle d'outils avec un modèle simulé et
-gestion d'un refus. La compilation de l'interface vérifie en outre la cohérence des types TypeScript.
+gestion d'un refus. Six tests portent sur l'espace client : isolement entre clients, refus croisés entre
+l'application client et la plateforme interne, réponse du client visible par l'analyste et envoi d'une
+notification d'urgence. La compilation des deux interfaces vérifie en outre la cohérence des types
+TypeScript.
 
 \begin{table}[htbp]
 \centering
 \caption{Validation des scénarios fonctionnels du cahier des charges}
 \label{tab-scenarios}
 \small
-\begin{tabularx}{\textwidth}{@{}L{4.2cm}Y@{}}
+\begin{tabularx}{\textwidth}{@{}L{5cm}Y@{}}
 \toprule
 \textbf{Scénario} & \textbf{Vérification automatisée} \\
 \midrule
@@ -130,7 +223,8 @@ gestion d'un refus. La compilation de l'interface vérifie en outre la cohérenc
 6. Investigation par l'assistant & Dix tests dédiés, avec un modèle de langage simulé \\
 7. Statistiques & Indicateurs du tableau de bord \\
 8. Contrôle des accès & Refus des fonctions non autorisées selon le rôle \\
-9. Notification du client & Déclenchement, contenu prudent et traçabilité de l'envoi \\
+9. Notification du client & Déclenchement, contenu prudent, notification d'urgence, réponse du client
+et traçabilité \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -140,7 +234,8 @@ gestion d'un refus. La compilation de l'interface vérifie en outre la cohérenc
 
 Les tests de sécurité portent sur les mécanismes exigés par la section 13 du cahier des charges. Ils
 vérifient qu'une requête sans jeton valide est refusée, qu'un utilisateur ne peut accéder qu'aux
-fonctions de son rôle et que chaque refus est tracé, que les outils de l'assistant appliquent les
+fonctions de son rôle et que chaque refus est tracé, qu'un client ne voit que son propre compte et ne
+peut pas se connecter à la plateforme interne, que les outils de l'assistant appliquent les
 permissions de l'utilisateur, que les conversations restent privées à leur propriétaire, et que les
 fichiers incorrects sont rejetés à l'import. Par construction, les mots de passe sont hachés avec
 bcrypt, les jetons signés et limités dans le temps~\cite{rfc7519}, toutes les entrées validées par
@@ -152,8 +247,8 @@ dépôt de code.
 
 La validation finale prend la forme d'une démonstration de bout en bout, demandée par le cahier des
 charges : import d'un fichier de transactions, analyse, visualisation du tableau de bord, examen d'une
-opération signalée et de son graphe, traitement d'une alerte jusqu'à sa clôture, puis interrogation de
-l'assistant sur cette alerte. Le passage à l'échelle a été éprouvé sur le jeu PaySim complet : son
+opération signalée et de son graphe, alerte d'urgence reçue sur le téléphone du client et réponse de
+celui-ci, traitement de l'alerte jusqu'à sa clôture, puis interrogation de l'assistant sur cette alerte. Le passage à l'échelle a été éprouvé sur le jeu PaySim complet : son
 chargement et son analyse prennent environ une heure sur notre poste, après quoi la plateforme reste
 fluide. Les principales limites sont documentées : granularité horaire des données, score non calibré,
 fausses alertes dues aux structures légitimes, et nécessité de réentraîner le modèle sur la source de

@@ -10,7 +10,8 @@ actor "Administrateur" as AD
 actor "Utilisateur\nauthentifié" as U
 actor "Analyste\nfraude" as A
 actor "API Claude" as CL <<système externe>>
-actor "Client bancaire" as CB <<externe>>
+actor "Client" as CB
+actor "Service de\nnotification\ndu navigateur" as WP <<système externe>>
 
 AD -|> U
 U <|- A
@@ -23,13 +24,23 @@ rectangle "Plateforme Anti-Fraude" {
   usecase "Traiter les alertes\n(statut, observations, notification)" as P_TREAT
 }
 
+rectangle "Application client (mobile)" {
+  usecase "Consulter ses opérations" as C_OPS
+  usecase "Recevoir une alerte\nd'urgence" as C_PUSH
+  usecase "Répondre à une alerte\n(« c'est bien moi » / « ce n'est pas moi »)" as C_REP
+}
+
 AD --> P_ADMIN
 U --> P_CONSULT
 U --> P_ACCES
 A --> P_ASSIST
 A --> P_TREAT
 P_ASSIST ---> CL
-P_TREAT ---> CB
+CB --> C_OPS
+CB --> C_PUSH
+CB --> C_REP
+P_TREAT ..> C_PUSH : déclenche
+C_PUSH ---> WP
 
 note top of U
   Les cas détaillés de chaque paquet

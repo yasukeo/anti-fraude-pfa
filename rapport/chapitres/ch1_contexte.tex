@@ -54,6 +54,7 @@ redistribution parfaitement légitime, et un commerce reçoit naturellement des 
 clients.
 
 % ---------------------------------------------------------------------
+\reserver{14\baselineskip}
 \section{Problématique du projet}
 
 La détection des fraudes est difficile : le volume des opérations est considérable (6,36 millions dans
@@ -107,9 +108,10 @@ par génération augmentée par recherche~\cite{lewis2020rag}, soit par l'appel 
 dédiés~\cite{yao2023react,schick2023toolformer}.
 
 % ---------------------------------------------------------------------
-\section{Analyse comparative des solutions}
+\sectioncourte{Analyse comparative des solutions}
 
-Le \cref{tab-comparatif} compare ces catégories selon les critères du cahier des charges. Les
+Le \cref{tab-comparatif} compare ces catégories selon les critères du cahier des charges ; l'assistant
+conversationnel, qui complète les autres solutions, y figure comme critère. Les
 appréciations portent sur les catégories et non sur un produit précis : les fonctionnalités des offres
 commerciales varient d'un éditeur et d'une version à l'autre.
 
@@ -117,8 +119,8 @@ commerciales varient d'un éditeur et d'une version à l'autre.
 \centering
 \caption{Comparaison des catégories de solutions existantes}
 \label{tab-comparatif}
-\small
-\begin{tabularx}{\textwidth}{@{}L{2.9cm}YYYYL{2.1cm}@{}}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}L{3.55cm}YYYYL{2.6cm}@{}}
 \toprule
 \textbf{Catégorie} & \textbf{Relations entre comptes} & \textbf{Dimension temporelle} &
 \textbf{Explicabilité} & \textbf{Assistant} & \textbf{Accès} \\
@@ -164,18 +166,18 @@ plateforme.
 \centering
 \begin{tikzpicture}[
   node distance=0.35cm and 0.45cm,
-  bloc/.style={draw=indigo,fill=indigoclair,rounded corners=4pt,minimum height=0.95cm,align=center,
+  bloc/.style={draw=indigo,fill=indigoclair,rounded corners=4pt,minimum height=0.85cm,inner sep=2pt,align=center,
                font=\small,text width=2.3cm},
   sortie/.style={bloc,fill=ambreclair,draw=ambre},
   fleche/.style={-{Stealth[length=2mm]},thick,color=indigofonce}]
   \node[bloc] (imp) {Import et contrôle qualité};
   \node[bloc,right=of imp] (var) {Variables causales};
-  \node[bloc,right=of var,yshift=1.2cm] (ml) {Modèle LightGBM};
+  \node[bloc,right=of var,yshift=1.02cm] (ml) {Modèle LightGBM};
   \node[bloc,right=of var] (gr) {Motifs de graphe};
-  \node[bloc,right=of var,yshift=-1.2cm] (tm) {Motifs temporels};
+  \node[bloc,right=of var,yshift=-1.02cm] (tm) {Motifs temporels};
   \node[bloc,right=of gr] (sc) {Score de risque explicable};
-  \node[sortie,right=of sc,yshift=0.7cm] (al) {Alertes et notifications};
-  \node[sortie,right=of sc,yshift=-0.7cm] (as) {Analyste et assistant};
+  \node[sortie,right=of sc,yshift=0.55cm] (al) {Alertes et notifications};
+  \node[sortie,right=of sc,yshift=-0.55cm] (as) {Analyste et assistant};
   \draw[fleche] (imp) -- (var);
   \draw[fleche] (var.east) -- (ml.west);
   \draw[fleche] (var) -- (gr);
@@ -199,8 +201,7 @@ spécifiques, repris du cahier des charges :
   \item étudier et préparer un jeu de données adapté, en garantissant l'absence de fuite d'information ;
   \item comparer plusieurs approches de détection et justifier le modèle retenu ;
   \item représenter les transactions sous forme de graphe et y rechercher des structures suspectes ;
-  \item exploiter la chronologie des opérations et mesurer l'apport des informations temporelles et
-        relationnelles ;
+  \item exploiter la chronologie et mesurer l'apport des informations temporelles et relationnelles ;
   \item produire un score de risque documenté, des alertes et un circuit de traitement traçable ;
   \item développer un assistant conversationnel fiable, qui cite ses sources et respecte les droits ;
   \item intégrer l'ensemble dans une application web sécurisée, testée et documentée.
@@ -221,7 +222,7 @@ documentée.
 \centering
 \begin{tikzpicture}[
   node distance=0.4cm,
-  etape/.style={draw=indigo,fill=indigoclair,rounded corners=4pt,minimum width=2.1cm,minimum height=0.9cm,
+  etape/.style={draw=indigo,fill=indigoclair,rounded corners=4pt,minimum width=2.1cm,minimum height=0.8cm,
                 align=center,font=\small},
   fleche/.style={-{Stealth[length=2mm]},thick,color=indigofonce}]
   \node[etape] (b) {Besoin};
@@ -229,23 +230,89 @@ documentée.
   \node[etape,right=of d] (p) {Préparation};
   \node[etape,right=of p] (m) {Modélisation};
   \node[etape,right=of m] (e) {Évaluation};
-  \node[etape,below=0.7cm of p,minimum width=6.5cm,fill=ambreclair,draw=ambre] (i)
-        {Intégration dans la plateforme, tests et démonstration};
-  \draw[fleche] (b) -- (d);
-  \draw[fleche] (d) -- (p);
-  \draw[fleche] (p) -- (m);
-  \draw[fleche] (m) -- (e);
-  \draw[fleche] (e.south) |- (i.east);
-  \draw[fleche,dashed] (e.north) -- ++(0,0.45) -| node[pos=0.25,above,font=\footnotesize,color=gris]{itérations} (d.north);
-  \draw[fleche,dashed] (i.west) -| (b.south);
+  \node[etape,right=of e,fill=ambreclair,draw=ambre] (i) {Intégration};
+  \foreach \x/\y in {b/d,d/p,p/m,m/e,e/i} \draw[fleche] (\x) -- (\y);
+  \draw[fleche,dashed] (e.north) -- ++(0,0.3) -| node[pos=0.25,above,font=\footnotesize,color=gris]{itérations} (d.north);
 \end{tikzpicture}
 \caption{Démarche de travail, inspirée de CRISP-DM}
 \label{fig-demarche}
 \end{figure}
 
-\arediger{Planification : insérer le diagramme de Gantt avec les dates réelles des phases (étude du
-cahier des charges, données, modélisation, conception, développement, tests, rédaction) et la
-répartition des tâches au sein du binôme.}
+Le travail s'est organisé en phases, chacune conclue par des livrables vérifiables. Chaque phase a un
+responsable au sein du binôme (\cref{tab-phases}) : Hatim \textsc{Liq} pour les données, les modèles et la
+modélisation du système, Yasser \textsc{Etebbai} pour la plateforme, l'assistant et l'espace client.
+L'analyse des besoins, les tests et la rédaction ont été partagés.
+
+\begin{table}[H]
+\centering\small
+\caption{Phases du projet, livrables et répartition des tâches}
+\label{tab-phases}
+\begin{tabular}{@{}p{3.7cm}p{8.9cm}p{2.4cm}@{}}
+\toprule
+\textbf{Phase} & \textbf{Livrables} & \textbf{Responsable} \\
+\midrule
+Étude et analyse & Besoins, acteurs et droits, solutions existantes & Binôme \\
+Données & Contrôle de qualité, analyse exploratoire, découpage & Hatim \\
+Modules de détection & Modèles comparés, détecteurs de motifs, score de risque & Hatim \\
+Conception & Diagrammes UML, modèles conceptuel et logique & Hatim \\
+Plateforme & Serveur, interfaces, alertes, assistant & Yasser \\
+Passage à l'échelle & Interface refondue, jeu PaySim complet analysé & Yasser \\
+Espace client & API dédiée, application mobile, notifications d'urgence & Yasser \\
+Validation et rédaction & Tests automatisés, démonstration, présent rapport & Binôme \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\reserver{6\baselineskip}
+La \cref{fig-gantt} situe ces phases dans le temps, du 20 novembre au 27 décembre 2026. Les dates sont
+approximatives : ce planning a été reconstitué en fin de projet. Plusieurs phases se chevauchent, car le
+développement de la plateforme a commencé dès les premiers résultats de l'analyse des données, sans
+attendre les modèles définitifs. Les tests et la rédaction ont accompagné les phases de réalisation.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\footnotesize,y=-0.62cm]
+  \fill[grisclair] (-6.1,-0.5) rectangle (9.4,0.5);
+  \fill[grisclair] (-6.1,1.5) rectangle (9.4,2.5);
+  \fill[grisclair] (-6.1,3.5) rectangle (9.4,4.5);
+  \fill[grisclair] (-6.1,5.5) rectangle (9.4,6.5);
+  \fill[grisclair] (-6.1,7.5) rectangle (9.4,8.5);
+  \draw[gris!35] (0.00,-0.5) -- (0.00,9.5);
+  \node[color=gris] at (0.00,-1.1) {20/11};
+  \draw[gris!35] (1.71,-0.5) -- (1.71,9.5);
+  \node[color=gris] at (1.71,-1.1) {27/11};
+  \draw[gris!35] (3.43,-0.5) -- (3.43,9.5);
+  \node[color=gris] at (3.43,-1.1) {04/12};
+  \draw[gris!35] (5.14,-0.5) -- (5.14,9.5);
+  \node[color=gris] at (5.14,-1.1) {11/12};
+  \draw[gris!35] (6.85,-0.5) -- (6.85,9.5);
+  \node[color=gris] at (6.85,-1.1) {18/12};
+  \draw[gris!35] (8.57,-0.5) -- (8.57,9.5);
+  \node[color=gris] at (8.57,-1.1) {25/12};
+  \node[anchor=west] at (-6.1,0) {Étude du cahier des charges, besoins};
+  \fill[indigo,rounded corners=1.5pt] (0.00,-0.27) rectangle (1.47,0.27);
+  \node[anchor=west] at (-6.1,1) {Étude de l'existant};
+  \fill[indigo,rounded corners=1.5pt] (0.49,0.73) rectangle (2.20,1.27);
+  \node[anchor=west] at (-6.1,2) {Données et analyse exploratoire};
+  \fill[indigo,rounded corners=1.5pt] (0.98,1.73) rectangle (2.69,2.27);
+  \node[anchor=west] at (-6.1,3) {Développement de la plateforme};
+  \fill[indigo,rounded corners=1.5pt] (1.47,2.73) rectangle (5.14,3.27);
+  \node[anchor=west] at (-6.1,4) {Modèles, graphes et analyse temporelle};
+  \fill[indigo,rounded corners=1.5pt] (1.96,3.73) rectangle (4.65,4.27);
+  \node[anchor=west] at (-6.1,5) {Refonte de l'interface, PaySim complet};
+  \fill[indigo,rounded corners=1.5pt] (3.67,4.73) rectangle (6.85,5.27);
+  \node[anchor=west] at (-6.1,6) {Conception UML};
+  \fill[indigo,rounded corners=1.5pt] (4.89,5.73) rectangle (6.85,6.27);
+  \node[anchor=west] at (-6.1,7) {Espace client et mise en ligne};
+  \fill[indigo,rounded corners=1.5pt] (6.85,6.73) rectangle (9.06,7.27);
+  \node[anchor=west] at (-6.1,8) {Tests automatisés};
+  \fill[ambre!75,rounded corners=1.5pt] (1.96,7.73) rectangle (9.06,8.27);
+  \node[anchor=west] at (-6.1,9) {Rédaction du rapport};
+  \fill[ambre!75,rounded corners=1.5pt] (5.38,8.73) rectangle (9.30,9.27);
+\end{tikzpicture}
+\caption{Diagramme de Gantt du projet (dates approximatives)}
+\label{fig-gantt}
+\end{figure}
 
 \conclusionChapitre
 Ce chapitre a présenté le contexte du projet, la problématique, les solutions existantes et leurs

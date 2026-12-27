@@ -16,7 +16,7 @@ par l'analyste, et valide les neuf scénarios du cahier des charges.
 
 Sur le plan de la détection, un modèle LightGBM, choisi parmi huit approches comparées sur un découpage
 chronologique, atteint sur des données jamais vues une précision de 98,6\,\% pour un rappel de 86,5\,\%,
-là où les règles métier ne dépassent pas 1,5\,\% de précision. Toutes les variables sont calculées sur
+là où les règles ne dépassent pas 2\,\% de précision. Toutes les variables sont calculées sur
 les seules opérations antérieures, et un test automatique garantit l'absence de fuite d'information ;
 l'étude de fuite menée en parallèle montre l'ampleur du biais qu'aurait introduit l'usage des soldes
 après opération.
@@ -28,12 +28,18 @@ IBM AML, où il multiplie par trente l'aire sous la courbe précision-rappel. Ce
 l'approche hybride retenue, qui combine le modèle supervisé, les motifs de graphe, les motifs temporels
 et un indicateur d'atypicité dans un score de risque explicable.
 
+Sur le plan de la réalisation, le projet a donné lieu à un serveur organisé en couches, à deux interfaces
+distinctes, l'une pour les analystes et les administrateurs, l'autre pour les clients, et à une suite de
+34 tests automatisés. Les droits sont vérifiés côté serveur pour chaque requête, chaque refus et chaque
+décision sont tracés, et les traitements s'exécutent en tâche de fond sans bloquer l'interface.
+
 Sur le plan de l'investigation, les résultats sont rendus exploitables par la décomposition du score, les
 explications SHAP, le regroupement des opérations liées en alertes et un circuit de traitement qui laisse
 toujours la décision à l'analyste. L'assistant conversationnel, fondé sur l'utilisation d'outils en
 lecture seule, répond en langage naturel en citant ses sources, sans jamais inventer d'information ni
-outrepasser les droits de l'utilisateur. Enfin, la plateforme a été éprouvée sur les 6,36 millions
-d'opérations du jeu PaySim complet.
+outrepasser les droits de l'utilisateur. Une application réservée aux clients les alerte en urgence sur
+leur téléphone et transmet leur réponse à l'analyste. Enfin, la plateforme a été éprouvée sur les
+6,36 millions d'opérations du jeu PaySim complet.
 
 \section*{Limites}
 
@@ -47,17 +53,26 @@ l'assistant transmet des données à un service externe, ce qui le réserve à d
 \section*{Perspectives}
 
 Ce travail ouvre plusieurs perspectives. À court terme, les poids du score pourraient être ajustés pour
-réduire les faux positifs dus aux motifs, et une recherche plus poussée des hyperparamètres menée sur la
-validation. Les probabilités du modèle pourraient être calibrées et la dérive des données suivie dans
-le temps. Une notification réelle des clients, par SMS ou appel vocal, pourrait remplacer le canal simulé
-pour la démonstration. À plus long terme, des réseaux de neurones sur graphes temporels pourraient être
+réduire les faux positifs dus aux motifs, et la configuration plus régularisée issue de la recherche
+d'hyperparamètres adoptée lors du prochain réentraînement. Les probabilités du modèle pourraient être calibrées et la dérive des données suivie dans
+le temps. Les courriels et SMS, encore simulés, pourraient être envoyés par un opérateur, et un appel
+vocal compléter la notification d'urgence pour les alertes les plus graves. À plus long terme, des réseaux de neurones sur graphes temporels pourraient être
 comparés à l'approche actuelle, et un traitement en flux permettrait d'évaluer chaque opération au moment
 où elle se produit.
+
+Une dernière étape consisterait à confronter la plateforme à ses utilisateurs. Des essais menés avec des
+analystes permettraient de mesurer le temps gagné sur chaque dossier, l'utilité réelle des explications
+et la confiance accordée à l'assistant. Leurs décisions, déjà conservées dans l'historique des alertes,
+fourniraient en retour des étiquettes précieuses pour réentraîner le modèle et ajuster les seuils.
 
 \section*{Apports personnels}
 
 Ce projet nous a permis de mettre en œuvre, sur un problème concret, l'ensemble des compétences de la
 filière : analyse et préparation de données volumineuses, modélisation et évaluation rigoureuse,
 analyse de graphes, intégration d'un grand modèle de langage, conception logicielle et développement
-web. Il nous a surtout appris qu'en détection de fraude, la rigueur du protocole d'évaluation et
+web. Travailler sur plusieurs millions d'opérations nous a obligés à penser très tôt à la mémoire, aux
+temps de réponse et à la durée des traitements, contraintes que les petits jeux de données
+masquent. La collaboration en binôme, appuyée sur la gestion de versions et sur des tests automatisés, nous a aussi appris à faire évoluer un logiciel sans rompre ce qui fonctionnait déjà.
+
+Ce projet nous a surtout appris qu'en détection de fraude, la rigueur du protocole d'évaluation et
 l'explicabilité des résultats comptent autant que la performance brute des modèles.

@@ -61,7 +61,7 @@ package "Alertes et notifications" {
   }
   class AlertEvent {
     - created_at : datetime
-    - event_type : {created, status_change,\n comment, notification}
+    - event_type : {created, status_change, comment,\n notification, client_response}
     - from_status : StatutAlerte
     - to_status : StatutAlerte
     - comment : str
@@ -76,15 +76,28 @@ package "Alertes et notifications" {
   }
 }
 
-class ClientBancaire {
-  - nom : str
-  - email : str
-  - telephone : str
+package "Espace client" {
+  class Client {
+    - account_id : str
+    --
+    + consulter_operations()
+    + activer_alertes_urgence()
+    + repondre_alerte(alerte, reconnue : bool)
+  }
+  class PushSubscription {
+    - endpoint : str {unique}
+    - p256dh : str
+    - auth : str
+    - user_agent : str
+    - created_at : datetime
+  }
 }
-note bottom of ClientBancaire
-  Destinataire externe, sans accès
-  à la plateforme ; coordonnées fictives.
+note bottom of Client
+  Titulaire d'un compte bancaire. Il n'accède
+  qu'à l'application client, jamais à la
+  plateforme interne ; coordonnées fictives.
 end note
+
 
 class ModeleIA {
   - version : str
@@ -120,23 +133,31 @@ enum StatutAlerte <<enumeration>> {
 enum Canal <<enumeration>> {
   email
   sms
+  push
 }
 
 User <|-- Administrateur
 User <|-- Analyste
+User <|-- Client
 User "1" -- "*" AuditLog : effectue >
 
 ModeleIA "1" -- "*" Alert : détecte >
 Analyste "0..1" -- "*" Alert : traite >
-Alert "*" -- "1..*" ClientBancaire : concerne >
+Alert "*" -- "1..*" Client : concerne >
 Alert "1" *-- "1..*" AlertTransaction : regroupe >
 AlertTransaction "*" -- "1" Transaction : désigne >
 Alert "*" -- "*" PatternDetection : motivée par >
 Alert "1" *-- "*" AlertEvent : historique >
 Alert "1" -- "*" Notification : déclenche >
-Notification "*" -- "1" ClientBancaire : destinataire >
+Notification "*" -- "1" Client : destinataire >
 Analyste "0..1" -- "*" Notification : envoie (manuellement) >
+Client "1" *-- "*" PushSubscription : appareils >
+Client "0..1" -- "*" AlertEvent : répond >
 
 Analyste "1" *-- "*" Conversation : possède >
 Conversation "1" *-- "*" ChatMessage : contient >
+
+User -[hidden]down- Alert
+Analyste -[hidden]down- Conversation
+Notification -[hidden]down- Client
 @enduml

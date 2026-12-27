@@ -156,14 +156,43 @@ retenu est celui qui maximise la PR-AUC de validation parmi les modèles déploy
 variables transactionnelles.
 
 \subsection{Optimisation des hyperparamètres}
-Nous n'avons pas mené de recherche exhaustive des hyperparamètres. LightGBM est configuré avec des valeurs
-prudentes (taux d'apprentissage 0,05, 31 feuilles, 40 exemples minimum par feuille, sous-échantillonnage
-des lignes et des colonnes à 80\,\%, régularisation L2), et le nombre d'arbres, plafonné à 800, est fixé
-par \textbf{arrêt précoce} après 60 itérations sans progrès sur la validation. Le \textbf{seuil de
-décision} est optimisé sur la validation au F1 maximal (0,4815). La stabilité est vérifiée par une
-\textbf{validation croisée temporelle} à quatre plis : F1~=~0,90~$\pm$~0,03 et PR-AUC~=~0,97~$\pm$~0,03.
-Compte tenu de ces performances, une recherche plus poussée aurait un gain limité ; elle reste une
-perspective.
+La configuration de référence de LightGBM repose sur des valeurs prudentes : taux d'apprentissage 0,05,
+31 feuilles, 40 exemples minimum par feuille, sous-échantillonnage à 80\,\%, régularisation L2 de 1. Le
+nombre d'arbres, plafonné à 800, est fixé par \textbf{arrêt précoce} après 60 itérations sans progrès sur
+la validation, et le \textbf{seuil de décision} (0,4815) est celui qui maximise le F1 de validation. Une
+\textbf{validation croisée temporelle} à quatre plis en vérifie la stabilité : F1~=~0,90~$\pm$~0,03 et
+PR-AUC~=~0,97~$\pm$~0,03.
+
+Nous avons ensuite mené une \textbf{recherche aléatoire} sur le jeu PaySim complet : 20 configurations
+tirées parmi six hyperparamètres (taux d'apprentissage, nombre de feuilles, exemples minimum par feuille,
+sous-échantillonnage des lignes et des colonnes, régularisation L2) et départagées par la PR-AUC de
+validation. La régularisation est le facteur le plus marquant : les sept configurations dont la pénalité
+L2 vaut 10 obtiennent toutes entre 0,968 et 0,969, alors que les six configurations sans régularisation ne
+dépassent pas 0,945. La meilleure combine un taux d'apprentissage de 0,02, 127 feuilles, 100 exemples
+minimum par feuille et une pénalité L2 de 10. Elle est comparée à la référence sur cinq graines aléatoires
+(\cref{tab-hyperparametres}).
+
+\begin{table}[H]
+\centering\small
+\caption{Référence et meilleure configuration (moyenne $\pm$ écart type sur cinq graines)}
+\label{tab-hyperparametres}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Mesure} & \textbf{Référence} & \textbf{Meilleure configuration} \\
+\midrule
+PR-AUC, validation & 0,9647 $\pm$ 0,0035 & 0,9688 $\pm$ 0,0004 \\
+PR-AUC, test & 0,9895 $\pm$ 0,0028 & 0,9905 $\pm$ 0,0001 \\
+Précision, test & 0,988 $\pm$ 0,001 & 0,990 $\pm$ 0,002 \\
+Rappel, test & 0,865 $\pm$ 0,005 & 0,868 $\pm$ 0,005 \\
+F1, test & 0,922 $\pm$ 0,003 & 0,925 $\pm$ 0,003 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La recherche rend le modèle plus stable d'une graine à l'autre. Le gain de validation (+0,004) reste
+cependant du même ordre que la variation de la référence due au hasard. Nous avons donc \textbf{conservé
+la configuration de référence}, sur laquelle portent tous les autres résultats de ce rapport. Le test
+confirme que l'écart est faible : +0,003 de F1.
 
 % ---------------------------------------------------------------------
 \section{Analyse des graphes transactionnels}
@@ -228,7 +257,10 @@ réglables par l'administrateur.
 Les opérations de niveau élevé qui partagent un motif de sévérité au moins égale à 0,6 sont regroupées
 par union-find, dans la limite de 60 opérations par alerte, afin que l'analyste traite un comportement et
 non une série d'opérations isolées. Lorsque le score atteint 80, une notification prudente est adressée
-aux clients concernés, trois au plus par alerte.
+aux clients concernés, trois au plus par alerte : par courriel et SMS, simulés pour la démonstration, et
+par une notification d'urgence réelle lorsque le client a activé les alertes dans son application. Le
+message rappelle qu'il ne s'agit pas d'une confirmation de fraude et ne demande jamais de code ni de mot
+de passe.
 
 % ---------------------------------------------------------------------
 \section{Explicabilité des prédictions (XAI)}
@@ -289,6 +321,7 @@ LightGBM et les références (\cref{fig-pr}).
 \textbf{Approche} & \textbf{Variables} & \textbf{Précision} & \textbf{Rappel} & \textbf{F1} &
 \textbf{PR-AUC} \\
 \midrule
+Règle PaySim (virement $>$ 200\,000) & T & 1,7\,\% & 34,2\,\% & 3,3\,\% & 0,008 \\
 Règles métier & T & 1,5\,\% & 99,7\,\% & 2,9\,\% & 0,015 \\
 Régression logistique & T & 79,3\,\% & 50,3\,\% & 61,6\,\% & 0,637 \\
 \textbf{LightGBM (retenu)} & \textbf{T} & \textbf{98,6\,\%} & \textbf{86,5\,\%} & \textbf{92,2\,\%} &

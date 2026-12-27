@@ -12,13 +12,13 @@ Deux niveaux de lecture :
 
 | Fichier | Type | Contenu |
 |---|---|---|
-| `uc_vue_ensemble.puml` | Cas d'utilisation | Vue d'ensemble : acteurs et grandes fonctions |
+| `uc_vue_ensemble.puml` | Cas d'utilisation | Vue d'ensemble : acteurs et grandes fonctions, plateforme et application client |
 | `uc_consultation.puml` | Cas d'utilisation | Accès, consultation et investigation (utilisateur authentifié) |
 | `uc_analyste.puml` | Cas d'utilisation | Traitement des alertes et assistant (analyste, client, API Claude) |
 | `uc_administration.puml` | Cas d'utilisation | Administration (utilisateurs, imports, analyses, modèles, paramètres, audit) |
 | `architecture.puml` | Classes (architecture) | Couches et dépendances, sans le détail des méthodes |
 | `classes_donnees.puml` | Classes (domaine) | Données transactionnelles, client bancaire, modèle IA, paramètres et résultats d'analyse |
-| `classes_alertes.puml` | Classes (domaine) | Rôles (User → Administrateur, Analyste), alertes et notifications reliées au client, à l'analyste et au modèle IA, assistant |
+| `classes_alertes.puml` | Classes (domaine) | Rôles (User → Administrateur, Analyste, Client), appareils du client, alertes et notifications reliées au client, à l'analyste et au modèle IA, assistant |
 | `sequence_authentification.puml` | Séquence | Connexion (JWT, bcrypt, audit) et contrôle d'accès d'une requête protégée (401 / 403) |
 | `sequence_transaction.puml` | Séquence | Évaluation d'une opération soumise depuis le simulateur |
 | `sequence_import.puml` | Séquence | Import CSV en tâche de fond et contrôle qualité |
@@ -26,6 +26,7 @@ Deux niveaux de lecture :
 | `sequence_alerte_investigation.puml` | Séquence | Prise en charge, observations, notification manuelle |
 | `sequence_alerte_decision.puml` | Séquence | Décision justifiée et clôture |
 | `sequence_assistant.puml` | Séquence | Boucle d'outils de l'assistant Claude et repli hors ligne |
+| `sequence_alerte_client.puml` | Séquence | Alerte d'urgence (Web Push) au client et réponse transmise à l'analyste |
 | `activite_import.puml` | Activité | Import d'un fichier et contrôle qualité |
 | `activite_analyse.puml` | Activité | Analyse complète et génération des alertes |
 | `activite_traitement_alerte.puml` | Activité | Investigation et décision de l'analyste |
