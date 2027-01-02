@@ -1,60 +1,47 @@
 % ---------------------------------------------------------------- page de garde
+% Mise en page du modèle transmis par l'encadrante : chaque bloc est placé à une position fixe
+% (en mm depuis le coin supérieur gauche de la feuille).
 \begin{titlepage}
 \newgeometry{top=2cm,bottom=2cm,left=2.4cm,right=2.4cm}
 \thispagestyle{empty}
-\sffamily
-\centering
+\begin{tikzpicture}[remember picture,overlay,x=1mm,y=-1mm,
+    shift={(current page.north west)},
+    every node/.style={inner sep=0pt,outer sep=0pt,text=gardetexte,font=\gardepolice},
+    centre/.style={anchor=base,align=center},
+    bloc/.style={anchor=north west,align=left}]
 
-% ---- logo et établissement
-\IfFileExists{figures/logo_emsi.png}
-  {\includegraphics[height=2.5cm]{logo_emsi.png}}
-  {{\LARGE\bfseries\color{emsivert} \ecole}}
+  % ---- bande latérale
+  \fill[gardevert]    (10.2,15.3) rectangle (17.3,272.8);
+  \fill[gardebordeaux](10.2,274.8) rectangle (17.3,281.7);
 
-\vspace{0.9cm}
-{\color{gris} \niveau}\\[3pt]
-{\color{gris} Filière : \filiere}
+  % ---- logos
+  \node[anchor=south west] at (27.5,36.4)  {\includegraphics[width=68.4mm]{logo_emsi.png}};
+  \node[anchor=south east] at (187.6,36.8) {\includegraphics[width=39.2mm]{logo_honoris.png}};
 
-\vspace{1.1cm}
-{\color{emsivert}\rule{\linewidth}{0.8pt}}
+  % ---- texte central, descendu de 13 mm pour équilibrer la page
+  \begin{scope}[shift={(0,13)}]
+  % ---- nature du document
+  \node[centre] at (105,57.8) {\fontsize{17}{21}\selectfont\gardegras \typeRapport};
+  \node[centre] at (105,67.3) {\fontsize{13}{16}\selectfont\gardegras \niveau};
+  \node[centre] at (105,75.3) {\fontsize{12}{15}\selectfont\gardegras \filiere};
 
-\vspace{0.9cm}
-{\large\bfseries\MakeUppercase{\typeRapport}}
+  % ---- sujet
+  \node[centre] at (105,92.6) {\fontsize{12}{15}\selectfont\gardegras Sous le thème};
+  \draw[gardetexte,line width=0.5pt] (52.2,101.7) -- (157.8,101.7);
+  \node[align=center,text width=136mm] at (105,121.8)
+    {\fontsize{14.4}{16}\selectfont\hyphenpenalty=10000 \titreRapport\par};
+  \draw[gardetexte,line width=0.5pt] (52.2,141.9) -- (157.8,141.9);
 
-\vspace{0.9cm}
-{\fontsize{30}{34}\selectfont\bfseries\color{emsivert} \nomPlateforme}
+  % ---- informations
+  \node[bloc] at (29.8,165.5)  {\gardebloc{Réalisé par :}{\etudiants}};
+  \node[bloc] at (109.8,165.5) {\gardebloc{Membres du jury :}{\jury}};
+  \node[bloc] at (29.8,188.1)  {\gardebloc{Encadré par :}{\encadrantGarde}};
+  \node[bloc] at (109.8,188.1) {\gardebloc{Date de soutenance :}{\dateSoutenance}};
 
-\vspace{0.6cm}
-{\large\bfseries \titreRapport\par}
+  \end{scope}
 
-\vspace{0.9cm}
-{\color{emsivert}\rule{\linewidth}{0.8pt}}
-
-\vspace{0.5cm}
-{\small\itshape\color{gris} \motsCles\par}
-
-\vspace{1.3cm}
-
-% ---- informations
-\begin{tcolorbox}[enhanced,width=0.9\linewidth,colback=emsivertclair,colframe=emsivert!45,
-                  boxrule=0.6pt,arc=4pt,left=10pt,right=10pt,top=8pt,bottom=8pt]
-\small
-\renewcommand{\arraystretch}{1.25}
-\begin{tabular}{@{}>{\bfseries}p{2.9cm}p{0.72\linewidth}@{}}
-Réalisé par :      & \etudiants \\
-Classe :           & \classe \\
-Encadré par :      & \encadrantGarde \\
-Technologies :     & \technologies \\
-Données :          & \donnees \\
-\ifdefempty{\jury}{}{Jury : & \jury \\}
-\end{tabular}
-\end{tcolorbox}
-
-\vfill
-
-% ---- année
-{Année universitaire \anneeUniversitaire}\\[3pt]
-{\small\color{gris} \ecole{} --- campus de \campus}
-\ifdefempty{\dateSoutenance}{}{\\[2pt]{\small\color{gris} Date de soutenance : \dateSoutenance}}
-
+  % ---- année
+  \node[centre] at (105,280) {\fontsize{12}{15}\selectfont ANNÉE UNIVERSITAIRE : \anneeUniversitaire};
+\end{tikzpicture}
 \restoregeometry
 \end{titlepage}

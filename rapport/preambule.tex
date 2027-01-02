@@ -25,8 +25,9 @@
 \definecolor{ambre}{HTML}{B45309}
 \definecolor{ambreclair}{HTML}{FEF3E2}
 \definecolor{rouge}{HTML}{B42318}
-\definecolor{emsivert}{HTML}{1E7B3A}     % vert de l'identité EMSI (page de garde)
-\definecolor{emsivertclair}{HTML}{F1F8F3}
+\definecolor{gardevert}{HTML}{01A951}      % page de garde : couleurs du modèle
+\definecolor{gardebordeaux}{HTML}{811431}
+\definecolor{gardetexte}{HTML}{3A4150}
 
 % ---- figures, tableaux
 \usepackage{graphicx}
@@ -182,3 +183,8 @@
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\fichier}[1]{\texttt{\small #1}}
 \newcommand{\eg}{par exemple}
+
+% ---- page de garde : police du modèle et bloc « intitulé, valeur »
+\newcommand{\gardepolice}{\fontfamily{lmr}\selectfont}
+\newcommand{\gardegras}{\fontseries{bx}\selectfont}
+\newcommand{\gardebloc}[2]{{\fontsize{11.5}{11.6}\selectfont\gardegras #1}\\[1.6pt]\fontsize{11}{11.6}\selectfont #2}
